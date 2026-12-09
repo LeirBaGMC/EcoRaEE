@@ -2,4 +2,4 @@
 from ..api import evidencias, flujo, seguimiento
 from ..fabrica import crear_app
 
-app = crear_app("ecoraee-evidencias", [evidencias.router, flujo.router, seguimiento.router])
+app = crear_app("ecoraee-evidencias", [evidencias.router, flujo.router, seguimiento.router], version="0.2.0")

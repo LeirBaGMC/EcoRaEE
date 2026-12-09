@@ -112,3 +112,9 @@ variable "usuarios_iam" {
   type        = map(string)
   default     = {}
 }
+
+variable "repositorio_github" {
+  description = "Repositorio (propietario/nombre) cuyo workflow de main puede desplegar en ECS"
+  type        = string
+  default     = "LeirBaGMC/EcoRaEE"
+}

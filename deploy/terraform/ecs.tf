@@ -95,7 +95,9 @@ resource "aws_ecs_service" "servicio" {
   depends_on = [aws_lb_listener.http]
 
   lifecycle {
-    ignore_changes = [desired_count] # lo maneja el Auto Scaling
+    # desired_count lo maneja el Auto Scaling; task_definition (la version desplegada) la maneja
+    # el workflow .github/workflows/deploy.yml, servicio por servicio.
+    ignore_changes = [desired_count, task_definition]
   }
 }
 
@@ -212,5 +214,9 @@ resource "aws_ecs_service" "worker" {
     subnets          = aws_subnet.publica[*].id
     security_groups  = [aws_security_group.tareas.id]
     assign_public_ip = true
+  }
+
+  lifecycle {
+    ignore_changes = [task_definition] # la version la despliega .github/workflows/deploy.yml
   }
 }
