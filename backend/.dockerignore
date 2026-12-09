@@ -1,0 +1,11 @@
+.venv*
+__pycache__
+*.pyc
+tests
+tests_integracion
+.env
+.env.*
+*.sql
+LEEME.md
+!ecoraee_cloud_sqlserver.sql
+!migraciones/*.sql

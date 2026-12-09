@@ -40,8 +40,9 @@ class AlmacenamientoLocal:
 
 
 class AlmacenamientoS3:
-    """ESCRITO, NO VERIFICADO: requiere boto3, un bucket privado y credenciales por rol IAM (sin claves en el codigo).
-    No se usa mientras ECORAEE_STORAGE sea 'local'. Se activa en la fase Cloud con autorizacion."""
+    """Bucket privado con credenciales por rol IAM en EC2.
+    Contrato probado con Stubber; la verificacion real se hace durante el despliegue.
+    No se usa mientras ECORAEE_STORAGE sea 'local'."""
 
     def __init__(self, bucket: str, region: str = "", kms_key_id: str = ""):
         import boto3  # import tardio: no es necesario para trabajar en local
@@ -68,7 +69,11 @@ class AlmacenamientoS3:
     def leer(self, clave: str) -> bytes:
         if not clave_segura(clave):
             raise ClaveInvalida("Clave de objeto no valida")
-        return self.cliente.get_object(Bucket=self.bucket, Key=clave)["Body"].read()
+        body = self.cliente.get_object(Bucket=self.bucket, Key=clave)["Body"]
+        try:
+            return body.read()
+        finally:
+            body.close()
 
     def eliminar(self, clave: str) -> None:
         if not clave_segura(clave):

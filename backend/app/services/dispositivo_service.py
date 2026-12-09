@@ -7,6 +7,7 @@ from ..domain import rules
 from ..domain.dispositivo import generar_codigo, validar_datos
 from ..domain.permisos import exigir_permiso
 from ..domain.errors import ConflictoError
+from ..eventos import outbox
 from ..persistence import dispositivos as repo
 from ..security import Actor
 
@@ -28,6 +29,10 @@ def registrar_dispositivo(actor: Actor, datos: dict) -> dict:
             else:
                 repo.crear_granel(s, id_disp, datos["peso_kg"], datos["cantidad_unidades"])
             repo.agregar_historial(s, id_disp, None, "REGISTRADO", actor.id_usuario, "Registro inicial")
+            # Outbox: mismo commit que el dispositivo. Sin numero de serie (dato del equipo fisico) en el evento.
+            outbox.registrar(s, "device.registered", {
+                "deviceId": id_disp, "traceCode": codigo, "registrationType": datos["tipo_registro"],
+                "categoryId": datos["id_categoria"], "organizationId": actor.id_organizacion})
     except IntegrityError as exc:
         # Capturar después del rollback también cubre dos altas concurrentes.
         # No confundir otras restricciones (categoría, código, etc.) con una serie duplicada.

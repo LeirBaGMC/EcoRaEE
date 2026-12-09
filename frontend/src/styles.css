@@ -329,3 +329,6 @@ td.num, th.num { font-variant-numeric: tabular-nums; }
   .barra { position: static; min-height: 3rem; }
   .acceso-panel p, .acceso-escena { display: none; }
 }
+
+.btn-icono { padding: .2rem .55rem; display: inline-flex; align-items: center; justify-content: center; }
+.cambio-lista { margin: 0; padding-left: 1rem; font-size: .85rem; }

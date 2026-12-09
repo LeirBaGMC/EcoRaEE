@@ -1,0 +1,19 @@
+# SOLO para probar los microservicios en tu computadora. En AWS esto lo hace Amazon ECS, no Docker Compose.
+# Cada servicio tiene su propio Dockerfile en backend/microservicios/<servicio>/.
+# Uso:  copia backend/.env.example como backend/.env y ejecuta  docker compose up --build
+services:
+  identidad:
+    build: { context: ./backend, dockerfile: microservicios/identidad/Dockerfile }
+    env_file: ./backend/.env
+    ports: ["8001:8000"]
+  operaciones:
+    build: { context: ./backend, dockerfile: microservicios/operaciones/Dockerfile }
+    env_file: ./backend/.env
+    ports: ["8002:8000"]
+  evidencias:
+    build: { context: ./backend, dockerfile: microservicios/evidencias/Dockerfile }
+    env_file: ./backend/.env
+    ports: ["8003:8000"]
+  worker-eventos:
+    build: { context: ./backend, dockerfile: microservicios/worker-eventos/Dockerfile }
+    env_file: ./backend/.env   # necesita ECORAEE_SNS_TOPIC_ARN y ECORAEE_SQS_URL

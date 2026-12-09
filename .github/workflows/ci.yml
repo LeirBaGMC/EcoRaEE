@@ -1,4 +1,4 @@
-name: Verificar y empaquetar
+name: Verificar, empaquetar y construir imagenes
 on:
   pull_request:
   push:
@@ -26,7 +26,8 @@ jobs:
             backend/scripts/
             backend/requirements.txt
             backend/ecoraee_cloud_sqlserver.sql
-            deploy/ec2/
+            backend/migraciones/
+            backend/microservicios/
             !backend/**/__pycache__/**
           if-no-files-found: error
   frontend:
@@ -50,3 +51,22 @@ jobs:
           name: ecoraee-frontend-${{ github.sha }}
           path: frontend/dist/
           if-no-files-found: error
+  imagenes:
+    # Construye la imagen de cada microservicio con su propio Dockerfile (sin publicar en ECR).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    needs: backend
+    strategy:
+      fail-fast: false
+      matrix:
+        servicio: [identidad, operaciones, evidencias, worker-eventos]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f microservicios/${{ matrix.servicio }}/Dockerfile -t ecoraee-${{ matrix.servicio }}:${{ github.sha }} .
+        working-directory: backend
+      - name: Prueba de humo del contenedor
+        if: matrix.servicio != 'worker-eventos'
+        run: |
+          docker run -d --name humo -p 8000:8000 -e ECORAEE_JWT_SECRET=$(openssl rand -hex 32) ecoraee-${{ matrix.servicio }}:${{ github.sha }}
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8000/health/live && exit 0; sleep 2; done
+          docker logs humo; exit 1

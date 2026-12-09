@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { FileText } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { Evidencias as Api } from '../api/endpoints.js';
 import { useAccion, useForm } from '../lib/hooks.js';
@@ -75,7 +76,7 @@ export function ListaEvidencias({ destino, propositoInicial = 'AUDITORIA', refre
         { titulo: 'Tipo', ver: (f) => texto(f.tipo_evidencia) },
         { titulo: 'Descripción', ver: (f) => f.descripcion || '-' },
         { titulo: 'Fecha', ver: (f) => fechaHora(f.fecha_carga) },
-        { titulo: 'Archivo', ver: (f) => <button type="button" className="btn btn-sec btn-chico" disabled={abrir.enviando} onClick={() => abrir.ejecutar(f.id_evidencia)}>Abrir</button> },
+        { titulo: 'Archivo', ver: (f) => <button type="button" className="btn btn-sec btn-chico btn-icono" disabled={abrir.enviando} title="Ver archivo" aria-label={`Ver archivo de la evidencia ${f.id_evidencia}`} onClick={() => abrir.ejecutar(f.id_evidencia)}><FileText size={18} aria-hidden="true" /></button> },
       ]} />}
     </div>
   );
