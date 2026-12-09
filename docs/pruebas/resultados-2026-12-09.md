@@ -74,3 +74,11 @@ Evidencia: CloudWatch Logs `/ecs/ecoraee-demo/worker-eventos` (logs JSON con eve
 | tarea-worker-eventos | sns:Publish | tema de eventos | allowed |
 | tarea-worker-eventos | s3:GetObject | evidencias/* | implicitDeny |
 | tarea-worker-eventos | s3:DeleteBucket | bucket de evidencias | implicitDeny |
+
+## D-01. Despliegue independiente de un microservicio (GitHub Actions)
+- Cambio: `version="0.2.0"` solo en `backend/app/servicios/evidencias.py` (PR #2, fusionado en `main`).
+- Ejecución `48320152812` del workflow "Desplegar microservicios en ECS": el job `detectar` eligió `["evidencias"]`; el job `desplegar (evidencias)` construyó, subió a ECR y actualizó el servicio en 3 min 40 s.
+- Primer intento falló en la autenticación OIDC: CloudTrail mostró que GitHub envía el `sub` con IDs inmutables (`repo:LeirBaGMC@184887322/EcoRaEE@1469648795:ref:refs/heads/main`). Se agregó ese formato a la confianza del rol y el reintento fue exitoso.
+- Revisiones después del despliegue: identidad `:3`, operaciones `:3`, **evidencias `:3` → `:4`**, worker-eventos `:2`. Solo cambió evidencias.
+- `/api/health/ready` = `{"estado":"listo"}` después del despliegue.
+- Resultado: **aprobado**.

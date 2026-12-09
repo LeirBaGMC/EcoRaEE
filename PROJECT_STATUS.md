@@ -63,4 +63,4 @@ Fecha: 8 de diciembre de 2026. Regla: aqui solo se escribe lo verificado. Lo dem
 ## Actualizacion 9 dic: despliegue continuo por servicio
 - Implementado: `.github/workflows/deploy.yml` (detecta servicios cambiados, construye, sube a ECR y actualiza solo esos servicios ECS) y rol OIDC `ecoraee-demo-github-despliegue` (`deploy/terraform/github.tf`), creado en AWS.
 - Verificado con `iam simulate-principal-policy`: permite `ecs:UpdateService` en los servicios del cluster y `ecr:PutImage` en sus repositorios; niega otros clusters, `ecs:DeleteService` y S3.
-- Pendiente de verificar: primera ejecucion real del workflow al fusionar en `main` (cambio de prueba: version 0.2.0 solo en `evidencias`).
+- Verificado: ejecucion 48320152812 desplego solo `evidencias` (revision 3 → 4); los otros 3 servicios no cambiaron. Ver D-01 en docs/pruebas/resultados-2026-12-09.md.

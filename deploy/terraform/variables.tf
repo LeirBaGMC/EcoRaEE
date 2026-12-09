@@ -118,3 +118,9 @@ variable "repositorio_github" {
   type        = string
   default     = "LeirBaGMC/EcoRaEE"
 }
+
+variable "repositorio_github_con_ids" {
+  description = "Mismo repositorio con IDs inmutables, como lo envia GitHub en el claim sub (visto en CloudTrail)"
+  type        = string
+  default     = "LeirBaGMC@184887322/EcoRaEE@1469648795"
+}

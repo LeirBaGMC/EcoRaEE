@@ -16,11 +16,15 @@ data "aws_iam_policy_document" "confianza_github" {
       variable = "token.actions.githubusercontent.com:aud"
       values   = ["sts.amazonaws.com"]
     }
-    # Solo workflows de la rama main de este repositorio.
+    # Solo workflows de la rama main de este repositorio. GitHub puede enviar el "sub" con los
+    # nombres o con nombre@id inmutable (repo:propietario@id/repo@id:...); se aceptan ambos.
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.repositorio_github}:ref:refs/heads/main"]
+      values = [
+        "repo:${var.repositorio_github}:ref:refs/heads/main",
+        "repo:${var.repositorio_github_con_ids}:ref:refs/heads/main",
+      ]
     }
   }
 }
