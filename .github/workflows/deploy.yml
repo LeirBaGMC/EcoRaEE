@@ -1,0 +1,129 @@
+name: Desplegar microservicios en ECS
+# Despliega SOLO los microservicios cuyo codigo cambio. Cada servicio se construye con su Dockerfile,
+# se sube a su repositorio ECR y se actualiza su servicio ECS sin tocar a los demas.
+# Autenticacion con OIDC: GitHub no guarda claves de AWS (rol definido en deploy/terraform/github.tf).
+on:
+  push:
+    branches: [main]
+    paths: ['backend/**']
+  workflow_dispatch:
+    inputs:
+      servicio:
+        description: 'Servicio a desplegar'
+        type: choice
+        options: [todos, identidad, operaciones, evidencias, worker-eventos]
+        default: todos
+
+permissions:
+  contents: read
+  id-token: write # necesario para OIDC
+
+concurrency:
+  group: despliegue-ecs
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-1
+  ROL_DESPLIEGUE: arn:aws:iam::520369550160:role/ecoraee-demo-github-despliegue
+  CLUSTER: ecoraee-demo-cluster
+  PREFIJO_TAREA: ecoraee-demo
+
+jobs:
+  detectar:
+    runs-on: ubuntu-24.04
+    outputs:
+      servicios: ${{ steps.cambios.outputs.servicios }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: cambios
+        env:
+          ENTRADA: ${{ github.event.inputs.servicio }}
+          ANTES: ${{ github.event.before }}
+        run: |
+          TODOS='["identidad","operaciones","evidencias","worker-eventos"]'
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            [ "$ENTRADA" = "todos" ] && echo "servicios=$TODOS" >> "$GITHUB_OUTPUT" || echo "servicios=[\"$ENTRADA\"]" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! git cat-file -e "$ANTES" 2>/dev/null; then echo "servicios=$TODOS" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git diff --name-only "$ANTES" "$GITHUB_SHA" -- backend > cambios.txt
+          cat cambios.txt
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          propios = {
+              "identidad": ["backend/microservicios/identidad/", "backend/app/servicios/identidad.py",
+                            "backend/app/api/auth.py", "backend/app/api/admin.py",
+                            "backend/app/services/auth_service.py", "backend/app/services/admin_service.py",
+                            "backend/app/services/consulta_service.py", "backend/migraciones/",
+                            "backend/scripts/", "backend/ecoraee_cloud_sqlserver.sql"],
+              "operaciones": ["backend/microservicios/operaciones/", "backend/app/servicios/operaciones.py",
+                              "backend/app/api/dispositivos.py", "backend/app/api/lotes.py",
+                              "backend/app/api/recepciones.py", "backend/app/api/movimientos.py",
+                              "backend/app/api/ciclo.py"],
+              "evidencias": ["backend/microservicios/evidencias/", "backend/app/servicios/evidencias.py",
+                             "backend/app/api/evidencias.py", "backend/app/api/flujo.py",
+                             "backend/app/api/seguimiento.py", "backend/app/services/evidencia_service.py",
+                             "backend/app/services/flujo_service.py", "backend/app/services/seguimiento_service.py"],
+              "worker-eventos": ["backend/microservicios/worker-eventos/", "backend/app/worker.py"],
+          }
+          # Lo que no es de un solo servicio pero entra en la imagen (codigo comun) los afecta a todos.
+          comun = ["backend/app/", "backend/requirements.txt"]
+          elegidos = set()
+          for f in open("cambios.txt").read().split():
+              duenos = [s for s, pref in propios.items() if any(f.startswith(p) for p in pref)]
+              if duenos:
+                  elegidos.update(duenos)
+              elif any(f.startswith(p) for p in comun):
+                  elegidos.update(propios)
+          orden = [s for s in propios if s in elegidos]
+          print("servicios=" + json.dumps(orden))
+          PY
+      - run: 'echo "Servicios a desplegar: ${{ steps.cambios.outputs.servicios }}"'
+
+  desplegar:
+    needs: detectar
+    if: needs.detectar.outputs.servicios != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        servicio: ${{ fromJSON(needs.detectar.outputs.servicios) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.ROL_DESPLIEGUE }}
+          aws-region: ${{ env.AWS_REGION }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Construir y subir la imagen
+        working-directory: backend
+        env:
+          IMAGEN: ${{ steps.ecr.outputs.registry }}/ecoraee/${{ matrix.servicio }}
+        run: |
+          ETIQUETA="${GITHUB_SHA::7}"
+          echo "IMAGEN_FINAL=$IMAGEN:$ETIQUETA" >> "$GITHUB_ENV"
+          # Las etiquetas son inmutables: si esta version ya existe, no se vuelve a subir.
+          if aws ecr describe-images --repository-name "ecoraee/${{ matrix.servicio }}" --image-ids imageTag="$ETIQUETA" >/dev/null 2>&1; then
+            echo "La imagen $ETIQUETA ya existe en ECR"; exit 0
+          fi
+          docker build -f "microservicios/${{ matrix.servicio }}/Dockerfile" -t "$IMAGEN:$ETIQUETA" .
+          docker push "$IMAGEN:$ETIQUETA"
+      - name: Nueva revision de la definicion de tarea
+        run: |
+          FAMILIA="$PREFIJO_TAREA-${{ matrix.servicio }}"
+          aws ecs describe-task-definition --task-definition "$FAMILIA" --query taskDefinition > actual.json
+          jq --arg img "$IMAGEN_FINAL" '.containerDefinitions[0].image = $img
+            | del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy)' actual.json > nueva.json
+          ARN=$(aws ecs register-task-definition --cli-input-json file://nueva.json --query taskDefinition.taskDefinitionArn --output text)
+          echo "TAREA=$ARN" >> "$GITHUB_ENV"
+          echo "Nueva revision: $ARN"
+      - name: Actualizar solo este servicio y esperar
+        run: |
+          aws ecs update-service --cluster "$CLUSTER" --service "${{ matrix.servicio }}" --task-definition "$TAREA" --query 'service.deployments[0].id' --output text
+          aws ecs wait services-stable --cluster "$CLUSTER" --services "${{ matrix.servicio }}"
+          aws ecs describe-services --cluster "$CLUSTER" --services "${{ matrix.servicio }}" \
+            --query 'services[0].{servicio:serviceName,tareas:runningCount,estado:deployments[0].rolloutState,version:taskDefinition}' --output table

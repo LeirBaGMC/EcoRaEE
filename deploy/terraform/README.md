@@ -34,3 +34,14 @@ Nada de esto se ha aplicado en AWS. Cuenta objetivo: la del usuario IAM `Claudio
 - La suscripcion de correo de alertas exige confirmar el correo que manda AWS.
 - `terraform.tfstate` guarda las contrasenas generadas: nunca subirlo.
 - El worker SQS y el outbox aun no existen en el backend; la cola se crea pero nadie la consume todavia.
+
+## Despliegue continuo por servicio (GitHub Actions)
+
+`.github/workflows/deploy.yml` se ejecuta al hacer push a `main` con cambios en `backend/`:
+1. Detecta que microservicios cambiaron (archivos propios de cada servicio; si cambia el codigo comun, todos).
+2. Para cada uno: construye su Dockerfile, sube la imagen a su repositorio ECR con el commit como etiqueta, registra una nueva revision de su definicion de tarea y actualiza **solo ese servicio** ECS.
+3. Tambien se puede lanzar a mano (Actions → "Desplegar microservicios en ECS" → Run workflow) eligiendo un servicio.
+
+GitHub se autentica con OIDC contra el rol `ecoraee-demo-github-despliegue` (`github.tf`), que solo acepta la rama `main` de `LeirBaGMC/EcoRaEE` y solo puede subir a los 4 repositorios ECR y actualizar los 4 servicios del cluster. No hay claves de AWS en GitHub.
+
+Terraform ignora la revision desplegada (`ignore_changes = [task_definition]`): la infraestructura la maneja Terraform y las versiones el workflow. Si se cambia una variable de entorno en Terraform, el siguiente despliegue del workflow (o uno manual) la aplica, porque parte de la ultima revision registrada.

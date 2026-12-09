@@ -37,3 +37,8 @@ output "cluster_ecs" {
 output "tema_eventos" {
   value = aws_sns_topic.eventos.arn
 }
+
+output "rol_github_despliegue" {
+  description = "Rol que asume GitHub Actions (OIDC) para desplegar"
+  value       = aws_iam_role.github_despliegue.arn
+}
