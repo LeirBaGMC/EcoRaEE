@@ -23,7 +23,7 @@ Hecho y verificado (ver actualizaciones abajo): imagenes por microservicio, Terr
 3. Usuario de la app con rol operativo para mostrar en vivo: registro de dispositivo, evento SNS/SQS y subida de evidencia a S3 desde la pantalla.
 4. **Mejora de eventos (pospuesta por decision del equipo, 9 dic):** que el consumidor SQS genere un efecto visible en otro servicio. Propuesta: al recibir `device.registered`, crear una alerta/notificacion para el centro de acopio de la organizacion ("Nuevo dispositivo DSP-... pendiente de recepcion"), visible en Alertas (servicio `evidencias`). Hoy el worker solo registra el evento en `evento_procesado` y en los logs. Estimado: 1-2 h, con prueba e idempotencia.
 5. Mejoras de entregas anteriores: catalogo de marca/modelo (migracion 13), `uuid_publico`, selector de registro en Evidencias.
-6. Correo para alarmas y presupuesto (`correo_alertas`).
+6. Correo para alarmas y presupuesto (`correo_alertas`): pospuesto por el equipo (9 dic). Hoy las 6 alarmas publican en SNS sin suscriptor; tras configurarlo, confirmar el correo de AWS. Antes de la defensa vaciar la DLQ (mensaje de la prueba EV-06) para que `dlq-con-mensajes` vuelva a OK.
 7. Documentos de defensa: matriz de rubrica, matriz de skills, costos, DR (RPO/RTO), guion de demo y preguntas.
 8. Capturas de la consola de AWS (equipo) y activar consola para los 3 usuarios IAM.
 9. Actualizar acciones de GitHub a versiones con Node 24 (avisos de deprecacion, no bloquean).
@@ -67,3 +67,8 @@ Hecho y verificado (ver actualizaciones abajo): imagenes por microservicio, Terr
 - Implementado: `.github/workflows/deploy.yml` (detecta servicios cambiados, construye, sube a ECR y actualiza solo esos servicios ECS) y rol OIDC `ecoraee-demo-github-despliegue` (`deploy/terraform/github.tf`), creado en AWS.
 - Verificado con `iam simulate-principal-policy`: permite `ecs:UpdateService` en los servicios del cluster y `ecr:PutImage` en sus repositorios; niega otros clusters, `ecs:DeleteService` y S3.
 - Verificado: ejecucion 48320152812 desplego solo `evidencias` (revision 3 → 4); los otros 3 servicios no cambiaron. Ver D-01 en docs/pruebas/resultados-2026-12-09.md.
+
+## Revision de monitoreo 9 dic (Parte 4, verificado)
+- 6 alarmas: 5 en OK; `ecoraee-demo-dlq-con-mensajes` en ALARM por 1 mensaje en la DLQ (mensaje invalido de la prueba EV-06, esperado).
+- Logs Insights 24 h (filtro error/exception/5xx): worker-eventos 5 lineas, evidencias 1, correspondientes a las pruebas de fallo.
+- CPU por servicio 24 h: promedio 1-2 %, maximo 67-68 % durante arranques/despliegues. Capacidad sobrada; Auto Scaling al 60 % (1 a 2 tareas).
