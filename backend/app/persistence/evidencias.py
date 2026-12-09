@@ -32,11 +32,17 @@ def listar_objetivos(sesion, tipo, organizacion, global_, buscar, pagina):
         ),
     }
     id_, numero, codigo, origen, alcance = consultas[tipo]
-    orden = "id DESC, numero DESC"
-    sql = f"""SELECT {id_} AS id, {numero} AS numero, {codigo} AS codigo FROM {origen}
+    contexto, fecha = {
+        "id_recepcion": ("c.nombre", "r.fecha_hora"),
+        "id_movimiento": ("CONCAT(co.nombre, N' → ', cd.nombre)", "COALESCE(m.fecha_recepcion, m.fecha_despacho)"),
+        "evaluacion": ("CONCAT(N'Evaluación ', e.nro_evaluacion, N' · ', d.marca, N' ', d.modelo)", "e.fecha_hora"),
+        "id_cierre": ("CONCAT(N'Cierre · ', d.marca, N' ', d.modelo)", "z.fecha_confirmacion"),
+    }[tipo]
+    sql = f"""SELECT {id_} AS id, {numero} AS numero, {codigo} AS codigo,
+              {contexto} AS contexto, CONVERT(char(10), {fecha}, 23) AS fecha FROM {origen}
               WHERE (:global = 1 OR :org IN ({alcance}))
-              AND (:buscar = '' OR CHARINDEX(:buscar, {codigo}) > 0)
-              ORDER BY {orden} OFFSET :offset ROWS FETCH NEXT 26 ROWS ONLY"""
+              AND (:buscar = '' OR CHARINDEX(:buscar, {codigo}) > 0 OR CHARINDEX(:buscar, {contexto}) > 0)
+              ORDER BY {fecha} DESC, id DESC, numero DESC OFFSET :offset ROWS FETCH NEXT 26 ROWS ONLY"""
     filas = list(sesion.execute(text(sql), {
         "global": int(global_), "org": organizacion, "buscar": buscar, "offset": (pagina - 1) * 25,
     }).mappings())
