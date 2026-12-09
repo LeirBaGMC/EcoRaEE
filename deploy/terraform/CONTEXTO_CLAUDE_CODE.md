@@ -1,5 +1,7 @@
 # Contexto para Claude Code (continuar desde la compu de Katty)
 
+> Documento historico del 8 dic 2026. El contexto vigente esta en [CONTEXTO.md](../../CONTEXTO.md) y el estado real en [PROJECT_STATUS.md](../../PROJECT_STATUS.md).
+
 Léelo completo antes de tocar nada. Después revisa `mds/DECISIONES_ARQUITECTURA.md` y `deploy/README.md` del repo.
 
 ## 1. Quién es y cómo trabajar con ella
