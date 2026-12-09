@@ -56,7 +56,7 @@ function leerDetalle(cuerpo, status) {
 }
 
 function armarUrl(path, query) {
-  const u = new URL(BASE + path);
+  const u = new URL(BASE + path, globalThis.window?.location?.origin);
   Object.entries(query || {}).forEach(([k, v]) => {
     if (v !== undefined && v !== null && v !== '') u.searchParams.set(k, v);
   });

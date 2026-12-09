@@ -1,8 +1,7 @@
 """Identidad. El actor sale del token firmado por el servidor y de la BD, nunca del cliente.
 
-LOCAL (desarrollo): usuario + contrasena (bcrypt) -> token JWT firmado (PyJWT, HS256).
-NUBE (despues): se reemplaza por Cognito. Solo cambia decode_token y get_current_actor;
-los servicios y la matriz de permisos no se tocan.
+LOCAL y MVP AWS: usuario + contrasena (bcrypt) -> token JWT firmado (PyJWT, HS256).
+Cognito queda como mejora futura; no es un requisito del despliegue MVP.
 Los roles se leen de la BD en cada peticion, no del token, para que quitar un rol surta efecto ya.
 """
 import os

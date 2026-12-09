@@ -1,0 +1,8 @@
+# Estado y secretos de Terraform: NUNCA subir (el state guarda las contrasenas generadas)
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl.bak
+terraform.tfvars
+*.auto.tfvars
+crash.log

@@ -104,3 +104,8 @@ conexión real desde AWS.
 ## Qué no se comparte
 
 Git excluye `.env`, entornos virtuales, `node_modules`, compilados, logs y `almacen_evidencias`. Se incluyen código, plantillas `.env.example`, esquema SQL, pruebas, documentación y `package-lock.json`. Los registros de la base local no se suben al repositorio.
+# Despliegue AWS MVP
+
+Para la etapa Cloud, seguir [DESPLIEGUE_AWS_MVP.md](DESPLIEGUE_AWS_MVP.md).
+Incluye alcance mínimo, configuración manual, IAM, RDS, S3, EC2 y aceptación.
+

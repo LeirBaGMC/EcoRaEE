@@ -1,4 +1,4 @@
-# PROPUESTO (no se pudo instalar en el entorno donde se escribio: sin acceso a PyPI)
+# Dependencias del backend; instalacion manual en el entorno virtual de EC2.
 fastapi>=0.115
 uvicorn>=0.30
 python-multipart>=0.0.9   # necesario para subir evidencias (POST /evidencias)

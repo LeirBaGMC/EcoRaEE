@@ -240,6 +240,26 @@ export function Organizaciones() {
   );
 }
 
+// Muestra el cambio en lenguaje normal (campo: antes -> despues) en vez de JSON crudo.
+function ResumenCambio({ antes, despues }) {
+  const plano = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
+  const a = plano(antes) || {};
+  const d = plano(despues) || {};
+  const campos = [...new Set([...Object.keys(a), ...Object.keys(d)])];
+  if (campos.length === 0) return <span>-</span>;
+  const valor = (v) => (v === null || v === undefined || v === '' ? '-' : typeof v === 'object' ? '(varios datos)' : texto(v));
+  return (
+    <ul className="cambio-lista">
+      {campos.map((c) => (
+        <li key={c}>
+          <strong>{texto(c)}:</strong>{' '}
+          {c in a && c in d && valor(a[c]) !== valor(d[c]) ? `${valor(a[c])} → ${valor(d[c])}` : valor(c in d ? d[c] : a[c])}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function Auditoria() {
   const [pagina, setPagina] = useState(1);
   const f = useForm({ tabla: '', clave: '' });
@@ -258,7 +278,7 @@ export function Auditoria() {
         <Carga estado={lista} vacio="No hay registros con ese filtro.">{(d) => (<>
           <Tabla titulo="Auditoría" clave="id_auditoria" filas={d.items} columnas={[
             { titulo: 'Fecha', ver: (x) => fechaHora(x.fecha_hora) }, { titulo: 'Tabla', campo: 'tabla_afectada' }, { titulo: 'Operación', campo: 'operacion' }, { titulo: 'Registro', campo: 'clave_registro' }, { titulo: 'Usuario', ver: (x) => `#${x.id_usuario}` },
-            { titulo: 'Detalle', ver: (x) => (<details><summary>Ver cambio</summary><pre style={{ whiteSpace: 'pre-wrap', maxWidth: '40ch' }}>{JSON.stringify({ antes: x.valor_anterior, despues: x.valor_nuevo }, null, 2)}</pre></details>) },
+            { titulo: 'Detalle', ver: (x) => <ResumenCambio antes={x.valor_anterior} despues={x.valor_nuevo} /> },
           ]} />
           <Paginacion pagina={d.pagina} tamano={d.tamano} total={d.total} onCambiar={setPagina} />
         </>)}</Carga>

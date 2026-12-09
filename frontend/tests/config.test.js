@@ -13,3 +13,11 @@ test('producción no cae silenciosamente en localhost o HTTP', () => {
 test('desarrollo conserva el backend local', () => {
   assert.equal(resolverApiUrl({ development: true }), 'http://localhost:8000');
 });
+test('acepta una ruta relativa del mismo dominio (CloudFront /api)', () => {
+  assert.equal(resolverApiUrl({ buildUrl: '/api/' }), '/api');
+});
+test('rechaza rutas relativas ambiguas', () => {
+  for (const buildUrl of ['//otro.example/api', '/api?x=1', '/api#a']) {
+    assert.throws(() => resolverApiUrl({ buildUrl }));
+  }
+});
