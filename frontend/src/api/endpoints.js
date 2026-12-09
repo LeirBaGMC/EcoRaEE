@@ -52,6 +52,7 @@ export const Ciclo = {
 };
 
 export const Evidencias = {
+  registros: (tipo, buscar, pagina) => api('GET', '/evidencias/registros', { query: { tipo, buscar, pagina } }),
   listar: (proposito, destino) => api('GET', '/evidencias', { query: { proposito, ...destino } }),
   subir: (formData, onProgreso) => subirFormulario('/evidencias', formData, onProgreso),
   archivo: (id, proposito) => descargarBlob(`/evidencias/${id}/archivo`, { proposito }),

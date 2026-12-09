@@ -3,6 +3,46 @@ from datetime import datetime
 from sqlalchemy import text
 
 
+def listar_objetivos(sesion, tipo, organizacion, global_, buscar, pagina):
+    """Lista referencias de negocio dentro del mismo alcance que la evidencia."""
+    dispositivo = """SELECT d.id_organizacion AS org
+                     UNION SELECT c.id_organizacion FROM inventario i
+                     JOIN centro c ON c.id_centro = i.id_centro
+                     WHERE i.id_dispositivo = d.id_dispositivo"""
+    consultas = {
+        "id_recepcion": (
+            "r.id_recepcion", "0", "s.codigo_solicitud",
+            "recepcion r JOIN solicitud_recoleccion s ON s.id_solicitud = r.id_solicitud "
+            "JOIN lote l ON l.id_lote = s.id_lote JOIN centro c ON c.id_centro = r.id_centro",
+            "SELECT c.id_organizacion AS org UNION SELECT l.id_organizacion",
+        ),
+        "id_movimiento": (
+            "m.id_movimiento", "0", "m.codigo_movimiento",
+            "movimiento m JOIN conexion_logistica x ON x.id_conexion = m.id_conexion "
+            "JOIN centro co ON co.id_centro = x.id_centro_origen JOIN centro cd ON cd.id_centro = x.id_centro_destino",
+            "SELECT co.id_organizacion AS org UNION SELECT cd.id_organizacion",
+        ),
+        "evaluacion": (
+            "d.id_dispositivo", "e.nro_evaluacion", "d.codigo_trazabilidad",
+            "evaluacion_tecnica e JOIN dispositivo d ON d.id_dispositivo = e.id_dispositivo", dispositivo,
+        ),
+        "id_cierre": (
+            "z.id_cierre", "0", "d.codigo_trazabilidad",
+            "cierre_trazabilidad z JOIN dispositivo d ON d.id_dispositivo = z.id_dispositivo", dispositivo,
+        ),
+    }
+    id_, numero, codigo, origen, alcance = consultas[tipo]
+    orden = "id DESC, numero DESC"
+    sql = f"""SELECT {id_} AS id, {numero} AS numero, {codigo} AS codigo FROM {origen}
+              WHERE (:global = 1 OR :org IN ({alcance}))
+              AND (:buscar = '' OR CHARINDEX(:buscar, {codigo}) > 0)
+              ORDER BY {orden} OFFSET :offset ROWS FETCH NEXT 26 ROWS ONLY"""
+    filas = list(sesion.execute(text(sql), {
+        "global": int(global_), "org": organizacion, "buscar": buscar, "offset": (pagina - 1) * 25,
+    }).mappings())
+    return {"items": [dict(fila) for fila in filas[:25]], "hay_mas": len(filas) > 25}
+
+
 def organizaciones_del_objetivo(sesion, objetivo: str, ids: dict) -> set:
     """Organizaciones con derecho a ver evidencia de ese objetivo. Conjunto vacio = el objetivo no existe."""
     q = {

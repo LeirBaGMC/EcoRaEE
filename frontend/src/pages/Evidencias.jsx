@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { FileText } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { Evidencias as Api } from '../api/endpoints.js';
-import { useAccion, useForm } from '../lib/hooks.js';
+import { useAccion, useAsync, useForm } from '../lib/hooks.js';
 import { fechaHora, texto } from '../lib/format.js';
 import { R_, tiene } from '../lib/permisos.js';
 import { Alerta, Boton, ErrorApi, Input, Pagina, Select, Seccion, Tabla } from '../components/ui.jsx';
@@ -89,27 +89,65 @@ const DESTINOS = [
   { valor: 'evaluacion', texto: 'Evaluación técnica', campos: [['id_dispositivo_evaluacion', 'Número de dispositivo'], ['nro_evaluacion', 'Número de evaluación']] },
 ];
 
+const MAX_NUMERO_REGISTRO = 2147483647; // INT de SQL Server
+const numeroValido = (valor) => /^\d+$/.test(valor) && Number(valor) > 0 && Number(valor) <= MAX_NUMERO_REGISTRO;
+
+function SelectorRegistro({ tipo, valor, alElegir }) {
+  const [textoBusqueda, escribir] = useState('');
+  const [busqueda, buscar] = useState('');
+  const [pagina, cambiarPagina] = useState(1);
+  const consulta = useAsync(() => Api.registros(tipo, busqueda, pagina), [tipo, busqueda, pagina]);
+  const filas = consulta.cargando ? [] : consulta.data?.items || [];
+  const opciones = filas.map(({ id, numero, codigo }) => ({
+    valor: numero ? `${id}:${numero}` : String(id),
+    texto: numero ? `${codigo} — evaluación ${numero}` : codigo,
+  }));
+  if (valor && !opciones.some((opcion) => opcion.valor === valor)) {
+    opciones.unshift({ valor, texto: 'Registro seleccionado' });
+  }
+  return <div>
+    <form onSubmit={(e) => { e.preventDefault(); cambiarPagina(1); buscar(textoBusqueda.trim()); }}>
+      <Input label="Buscar por código" maxLength={80} value={textoBusqueda} onChange={(e) => escribir(e.target.value)} />
+      <button type="submit">Buscar</button>
+    </form>
+    <ErrorApi error={consulta.error} />
+    <Select label="Registro" vacio={consulta.cargando ? 'Cargando…' : 'Selecciona un registro'}
+      value={valor} opciones={opciones} disabled={consulta.cargando} onChange={(e) => alElegir(e.target.value)} />
+    {!consulta.cargando && !consulta.error && filas.length === 0 && <p>No hay registros para esta búsqueda.</p>}
+    {pagina > 1 && <button type="button" onClick={() => cambiarPagina(pagina - 1)}>Anterior</button>}
+    {!consulta.cargando && consulta.data?.hay_mas && <button type="button" onClick={() => cambiarPagina(pagina + 1)}>Siguiente</button>}
+  </div>;
+}
+
 export default function Evidencias({ query = {} }) {
   const { usuario } = useAuth();
   const f = useForm({ destino: query.destino || 'id_movimiento', a: query.id || '', b: '' });
   const d = DESTINOS.find((x) => x.valor === f.v.destino);
   const campos = d?.campos || [];
   const destino = {};
-  if (campos[0] && Number.isSafeInteger(Number(f.v.a)) && Number(f.v.a) > 0) destino[campos[0][0]] = f.v.a;
-  if (campos[1] && Number.isSafeInteger(Number(f.v.b)) && Number(f.v.b) > 0) destino[campos[1][0]] = f.v.b;
+  campos.forEach(([clave], i) => {
+    const valor = i === 0 ? f.v.a : f.v.b;
+    if (numeroValido(valor)) destino[clave] = Number(valor);
+  });
   const completo = campos.length > 0 && Object.keys(destino).length === campos.length;
   const [version, setVersion] = useState(0);
   return (
     <Pagina titulo="Evidencias" ayuda="Cada evidencia respalda exactamente un registro. Primero elige cual.">
-      {tiene(usuario, R_.A) && <Alerta tipo="info">Como administrador puedes consultar y abrir documentos de cualquier organización. Para empezar, elige el tipo de registro e introduce su número interno; puedes obtenerlo del detalle del proceso o de su registro en Auditoría. El rol Administrador por sí solo no permite subir archivos.</Alerta>}
+      {tiene(usuario, R_.A) && <Alerta tipo="info">Como administrador puedes consultar documentos de cualquier organización. Elige el tipo y selecciona el registro por su código.</Alerta>}
       <Seccion titulo="Registro a respaldar o consultar">
         <div className="form-rejilla">
           <Select label="Tipo de registro" requerido vacio="Selecciona..." opciones={DESTINOS.map((x) => ({ valor: x.valor, texto: x.texto }))} value={f.v.destino} onChange={(e) => f.setV({ destino: e.target.value, a: '', b: '' })} />
-          {campos[0] && <Input label={campos[0][1]} type="number" min="1" value={f.v.a} onChange={(e) => f.set('a', e.target.value)} />}
-          {campos[1] && <Input label={campos[1][1]} type="number" min="1" value={f.v.b} onChange={(e) => f.set('b', e.target.value)} />}
+          {d && <SelectorRegistro key={d.valor} tipo={d.valor}
+            valor={completo ? (d.valor === 'evaluacion' ? `${f.v.a}:${f.v.b}` : String(f.v.a)) : ''}
+            alElegir={(valor) => {
+              const [a, b = ''] = valor.split(':');
+              f.setV({ destino: d.valor, a, b });
+            }} />}
         </div>
       </Seccion>
-      {!completo && <Alerta tipo="info">Completa los numeros para subir o consultar evidencias.</Alerta>}
+      {!completo && (
+        <Alerta tipo="info">{d ? 'Selecciona un registro para subir o consultar evidencias.' : 'Elige el tipo de registro.'}</Alerta>
+      )}
       {completo && tiene(usuario, R_.O, R_.T, R_.C, R_.R) && (
         <Seccion titulo="Subir evidencia"><SubirEvidencia key={JSON.stringify(destino)} destino={destino} alSubir={() => setVersion((x) => x + 1)} /></Seccion>
       )}

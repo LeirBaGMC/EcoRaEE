@@ -56,18 +56,23 @@ test('registro repetido muestra conflicto y retira el éxito anterior', async (t
 });
 
 test('Evidencias admite tipo vacío o desconocido sin dejar la pantalla en blanco', async (t) => {
-  t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify({ roles: ['ADMINISTRADOR'] }), { headers: { 'Content-Type': 'application/json' } }));
+  t.mock.method(globalThis, 'fetch', async (url) => new Response(JSON.stringify(
+    String(url).includes('/evidencias/registros')
+      ? { items: [{ id: 1, numero: 0, codigo: 'MOV-DEMO' }], hay_mas: false }
+      : { roles: ['ADMINISTRADOR'] },
+  ), { headers: { 'Content-Type': 'application/json' } }));
   app.sesion.guardar('token-prueba');
   let vista;
   function Pantalla({ query }) { const { usuario } = app.useAuth(); return usuario ? React.createElement(app.Evidencias, { query }) : null; }
   try {
     await act(async () => { vista = create(React.createElement(app.AuthProvider, null, React.createElement(Pantalla, { query: { destino: 'invalido', id: '1' } }))); });
-    assert.match(JSON.stringify(vista.toJSON()), /Completa los numeros/);
+    assert.match(JSON.stringify(vista.toJSON()), /Elige el tipo de registro./);
     await act(async () => { vista.root.findByType('select').props.onChange({ target: { value: 'id_movimiento' } }); });
-    await act(async () => { vista.root.findByType('input').props.onChange({ target: { value: '1' } }); });
+    assert.match(JSON.stringify(vista.toJSON()), /MOV-DEMO/);
+    await act(async () => { vista.root.findAllByType('select')[1].props.onChange({ target: { value: '1' } }); });
     assert.match(JSON.stringify(vista.toJSON()), /Consultar evidencias/);
     await act(async () => { vista.root.findAllByType('select')[0].props.onChange({ target: { value: '' } }); });
-    assert.match(JSON.stringify(vista.toJSON()), /Completa los numeros/);
+    assert.match(JSON.stringify(vista.toJSON()), /Elige el tipo de registro./);
     assert.equal(vista.root.findAllByType('input').length, 0);
   } finally { act(() => vista?.unmount()); app.sesion.borrar(); }
 });
