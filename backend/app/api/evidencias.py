@@ -4,12 +4,26 @@ from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile
 
 from ..config import load_settings
 from ..domain.errors import ReglaNegocioError
+from ..domain.permisos import PERMISOS, exigir_permiso
+from ..db import transaccion
+from ..persistence.evidencias import listar_objetivos
 from ..security import Actor, get_current_actor
 from ..services import evidencia_service as svc
 from .schemas import EvidenciaOut
 
 router = APIRouter(prefix="/evidencias", tags=["evidencias"])
 Proposito = Literal["AUDITORIA", "VERIFICACION_CIERRE", "EVALUACION"]
+
+
+@router.get("/registros")
+def registros(tipo: Literal["id_recepcion", "id_movimiento", "evaluacion", "id_cierre"],
+              pagina: int = Query(1, ge=1, le=100000), buscar: str = Query("", max_length=80),
+              actor: Actor = Depends(get_current_actor)):
+    if not any("evidencia:subir" in PERMISOS.get(rol, ()) for rol in actor.roles):
+        exigir_permiso(actor.roles, "evidencia:ver")
+    with transaccion() as sesion:
+        return listar_objetivos(sesion, tipo, actor.id_organizacion,
+                                "ADMINISTRADOR" in actor.roles, buscar.strip(), pagina)
 
 
 @router.post("", response_model=EvidenciaOut, status_code=201)
