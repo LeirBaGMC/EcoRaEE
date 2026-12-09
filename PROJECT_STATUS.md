@@ -17,14 +17,17 @@ Fecha: 8 de diciembre de 2026. Regla: aqui solo se escribe lo verificado. Lo dem
 - El adaptador S3 tiene prueba con Stubber; falta probarlo contra un bucket real.
 
 ## Pendiente (en orden)
-1. Inventario real de AWS (comandos en `mds/PROMPT_MAESTRO_AWS.md`, seccion 22). No compartir claves en el chat.
-2. Construir las 3 imagenes y probarlas.
-3. SNS/SQS con outbox y worker.
-4. Terraform: ECR, ECS Fargate, ALB, IAM, red.
-5. IAM con usuarios, grupos, roles y politicas + prueba "permitido y denegado".
-6. CloudWatch, alarmas, presupuesto, backups.
-7. Catalogo de marca/modelo, `uuid_publico`, selector de evidencias.
-8. Diagrama de Lucid actualizado a lo realmente desplegado. Guion de defensa y ensayo.
+Hecho y verificado (ver actualizaciones abajo): imagenes por microservicio, Terraform, SNS/SQS con outbox, IAM con permitido/denegado, CloudWatch y presupuesto, despliegue continuo por servicio.
+1. Diagrama en Lucidchart con iconos oficiales de AWS, a partir de `docs/arquitectura/arquitectura-final.md`.
+2. Guion del video (max. 10 min, los 3 integrantes). Entrega: 13 dic 23:59.
+3. Usuario de la app con rol operativo para mostrar en vivo: registro de dispositivo, evento SNS/SQS y subida de evidencia a S3 desde la pantalla.
+4. **Mejora de eventos (pospuesta por decision del equipo, 9 dic):** que el consumidor SQS genere un efecto visible en otro servicio. Propuesta: al recibir `device.registered`, crear una alerta/notificacion para el centro de acopio de la organizacion ("Nuevo dispositivo DSP-... pendiente de recepcion"), visible en Alertas (servicio `evidencias`). Hoy el worker solo registra el evento en `evento_procesado` y en los logs. Estimado: 1-2 h, con prueba e idempotencia.
+5. Mejoras de entregas anteriores: catalogo de marca/modelo (migracion 13), `uuid_publico`, selector de registro en Evidencias.
+6. Correo para alarmas y presupuesto (`correo_alertas`).
+7. Documentos de defensa: matriz de rubrica, matriz de skills, costos, DR (RPO/RTO), guion de demo y preguntas.
+8. Capturas de la consola de AWS (equipo) y activar consola para los 3 usuarios IAM.
+9. Actualizar acciones de GitHub a versiones con Node 24 (avisos de deprecacion, no bloquean).
+10. `terraform destroy` despues de la defensa del 16 dic.
 
 ## Riesgos
 - Tiempo: video el 13 dic, defensa el 16 dic.
