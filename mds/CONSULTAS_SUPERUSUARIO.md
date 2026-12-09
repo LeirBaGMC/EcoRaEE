@@ -1,6 +1,6 @@
 # Consultas globales y datos de prueba
 
-Actualización: para las auditorías se creó auditor1 con todos los roles. adm1 volvió a sus permisos y menú base. Ver CUENTA_AUDITORIA_TEMPORAL.md. El resto de este documento conserva el historial de la ampliación anterior.
+Actualización: para las auditorías se creó auditor1 con todos los roles. adm1 volvió a sus permisos y menú base. Esa cuenta era solo para pruebas locales y su documento se retiro del repositorio; no existe en AWS. El resto de este documento conserva el historial de la ampliación anterior.
 
 Se usa el usuario existente adm1 con rol ADMINISTRADOR. No se crearon cuentas ni se cambiaron las credenciales. El alcance global se asigna por el rol autenticado, no por un nombre de usuario enviado por el cliente.
 

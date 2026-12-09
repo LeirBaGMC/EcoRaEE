@@ -11,7 +11,6 @@ Proyecto de trazabilidad de residuos electrónicos: registro, recepción, evalua
 - `mds/TRAZABILIDAD.md`: reglas y límites de verificación.
 - `mds/CAMBIOS_Y_CORRECCIONES.md`: correcciones documentadas del backend.
 - `mds/CORRECCIONES_IMPLEMENTADAS.md`: correcciones y pruebas posteriores a la auditoría.
-- `mds/CUENTA_AUDITORIA_TEMPORAL.md`: acceso y recreación del usuario de demostración con siete roles.
 - `mds/GUION_VIDEO_PARTE_II.md`: diálogo de Katty, Gabriel y Katalina para el video local de máximo cinco minutos.
 - `mds/consultas_video_parte_ii.sql`: consultas de solo lectura para mostrar persistencia en SSMS.
 

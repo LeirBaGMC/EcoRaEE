@@ -38,5 +38,5 @@ Cognito aparece en un documento anterior (AEI02) pero el codigo usa JWT + bcrypt
 | Marca y modelo como catalogo | PENDIENTE | Tablas `marca` y `modelo` (FK a marca), columna en `dispositivo`, script SQL, backend, pruebas |
 
 ## Pendientes de seguridad
-- `auditor1` (7 roles, clave de prueba en `mds/CUENTA_AUDITORIA_TEMPORAL.md`) NO debe existir en el despliegue de AWS. Usar un solo administrador real con la clave en Secrets Manager.
+- `auditor1` (7 roles, cuenta solo de pruebas locales; su documento se retiro del repositorio) NO debe existir en el despliegue de AWS. Usar un solo administrador real con la clave en Secrets Manager.
 - La clave de demostracion de tests y README no debe usarse en AWS.

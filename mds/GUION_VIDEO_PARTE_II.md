@@ -17,7 +17,7 @@ No presentar estos tres equipos como un mismo registro compartido. Si una serie 
 ## Preparación fuera de la grabación
 
 1. Comprobar frontend, backend y SQL Server de cada instalación que se vaya a utilizar. Direcciones habituales: frontend `http://localhost:5173`, Swagger `http://localhost:8000/docs`, base `ecoraee_cloud`.
-2. Usar una cuenta de prueba con los permisos necesarios. Si está creada `auditor1`, las instrucciones están en CUENTA_AUDITORIA_TEMPORAL.md. La cuenta debe existir en cada base; no recrearla si ya existe.
+2. Usar una cuenta de prueba con los permisos necesarios. En AWS se usa el usuario `admin` (clave en Secrets Manager) y usuarios con rol operativo creados desde la pantalla Usuarios. La cuenta debe existir en cada base; no recrearla si ya existe.
 3. Gabriel deja Swagger autorizado: POST /auth/login, copiar access_token, Authorize y pegar solo el token. Mantener fuera de la grabación la preparación de la sesión.
 4. Gabriel consulta GET /catalogos y confirma el ID de LAPTOP en su base. El JSON de abajo usa 1 como ejemplo: reemplazarlo si el catálogo local utiliza otro número.
 5. Preparar los formularios de Katty y Katalina con Individual, LAPTOP, Enciende, marca PRUEBA VIDEO y modelo Demo local. Cada una usa su propia serie nueva. No pulsar Registrar hasta la grabación.
