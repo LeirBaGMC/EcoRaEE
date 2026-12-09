@@ -67,3 +67,16 @@ resource "aws_iam_role_policy" "github_despliegue" {
     ]
   })
 }
+
+resource "aws_iam_role_policy" "github_frontend" {
+  name = "publicar-frontend"
+  role = aws_iam_role.github_despliegue.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      { Effect = "Allow", Action = ["s3:ListBucket"], Resource = aws_s3_bucket.frontend.arn },
+      { Effect = "Allow", Action = ["s3:PutObject", "s3:AbortMultipartUpload"], Resource = "${aws_s3_bucket.frontend.arn}/*" },
+      { Effect = "Allow", Action = ["cloudfront:CreateInvalidation", "cloudfront:GetInvalidation"], Resource = aws_cloudfront_distribution.principal.arn }
+    ]
+  })
+}
