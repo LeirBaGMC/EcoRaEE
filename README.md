@@ -6,6 +6,8 @@ Proyecto integrador de **Arquitectura en la Nube para Tecnologías de la Informa
 
 **Aplicación desplegada:** https://d24q24oydlbsfb.cloudfront.net
 
+**¿Recién llegas?** Lee [CONTEXTO.md](CONTEXTO.md): historia, arquitectura, infraestructura en AWS, cómo trabajar, pendientes e índice de toda la documentación. Lo que falta está en [docs/PENDIENTES.md](docs/PENDIENTES.md).
+
 ## Arquitectura (Alternativa A: microservicios en Amazon ECS con Fargate)
 
 ```
