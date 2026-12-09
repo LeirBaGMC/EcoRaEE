@@ -69,7 +69,7 @@ test('Evidencias admite tipo vacío o desconocido sin dejar la pantalla en blanc
     assert.match(JSON.stringify(vista.toJSON()), /Elige el tipo de registro./);
     await act(async () => { vista.root.findByType('select').props.onChange({ target: { value: 'id_movimiento' } }); });
     assert.match(JSON.stringify(vista.toJSON()), /MOV-DEMO/);
-    await act(async () => { vista.root.findAllByType('select')[1].props.onChange({ target: { value: '1' } }); });
+    await act(async () => { vista.root.findAllByType('input').find((input) => input.props.type === 'radio').props.onChange({ target: { value: '1' } }); });
     assert.match(JSON.stringify(vista.toJSON()), /Consultar evidencias/);
     await act(async () => { vista.root.findAllByType('select')[0].props.onChange({ target: { value: '' } }); });
     assert.match(JSON.stringify(vista.toJSON()), /Elige el tipo de registro./);

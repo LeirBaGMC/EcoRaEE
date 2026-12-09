@@ -98,24 +98,34 @@ function SelectorRegistro({ tipo, valor, alElegir }) {
   const [pagina, cambiarPagina] = useState(1);
   const consulta = useAsync(() => Api.registros(tipo, busqueda, pagina), [tipo, busqueda, pagina]);
   const filas = consulta.cargando ? [] : consulta.data?.items || [];
-  const opciones = filas.map(({ id, numero, codigo }) => ({
-    valor: numero ? `${id}:${numero}` : String(id),
-    texto: numero ? `${codigo} — evaluación ${numero}` : codigo,
-  }));
-  if (valor && !opciones.some((opcion) => opcion.valor === valor)) {
-    opciones.unshift({ valor, texto: 'Registro seleccionado' });
-  }
-  return <div>
-    <form onSubmit={(e) => { e.preventDefault(); cambiarPagina(1); buscar(textoBusqueda.trim()); }}>
-      <Input label="Buscar por código" maxLength={80} value={textoBusqueda} onChange={(e) => escribir(e.target.value)} />
-      <button type="submit">Buscar</button>
+  const clave = ({ id, numero }) => numero ? `${id}:${numero}` : String(id);
+  return <div className="evidencia-registros">
+    <form className="evidencia-busqueda" onSubmit={(e) => { e.preventDefault(); cambiarPagina(1); buscar(textoBusqueda.trim()); }}>
+      <Input label="Buscar registros" placeholder="Centro, dispositivo o código" maxLength={80}
+        value={textoBusqueda} onChange={(e) => escribir(e.target.value)} />
+      <Boton tipo="secundario" type="submit">Buscar</Boton>
     </form>
     <ErrorApi error={consulta.error} />
-    <Select label="Registro" vacio={consulta.cargando ? 'Cargando…' : 'Selecciona un registro'}
-      value={valor} opciones={opciones} disabled={consulta.cargando} onChange={(e) => alElegir(e.target.value)} />
+    {consulta.error && <Boton tipo="secundario" onClick={consulta.recargar}>Reintentar</Boton>}
+    {consulta.cargando && <p role="status">Cargando registros…</p>}
+    {filas.length > 0 && <fieldset className="evidencia-resultados">
+      <legend>Selecciona un registro</legend>
+      {filas.map((fila) => (
+        <label className="evidencia-opcion" key={clave(fila)}>
+          <input type="radio" name="registro-evidencia" value={clave(fila)} checked={valor === clave(fila)}
+            onChange={(e) => alElegir(e.target.value)} />
+          <span><strong>{fila.contexto || fila.codigo}</strong>
+            <small>{fila.contexto ? fila.codigo : ''}{fila.fecha ? ` · ${fila.fecha.split('-').reverse().join('/')}` : ''}</small>
+          </span>
+        </label>
+      ))}
+    </fieldset>}
+    {valor && !filas.some((fila) => clave(fila) === valor) && <p role="status">Hay un registro seleccionado fuera de esta lista.</p>}
     {!consulta.cargando && !consulta.error && filas.length === 0 && <p>No hay registros para esta búsqueda.</p>}
-    {pagina > 1 && <button type="button" onClick={() => cambiarPagina(pagina - 1)}>Anterior</button>}
-    {!consulta.cargando && consulta.data?.hay_mas && <button type="button" onClick={() => cambiarPagina(pagina + 1)}>Siguiente</button>}
+    <div className="evidencia-busqueda">
+      {pagina > 1 && <Boton tipo="secundario" onClick={() => cambiarPagina(pagina - 1)}>Anterior</Boton>}
+      {!consulta.cargando && consulta.data?.hay_mas && <Boton tipo="secundario" onClick={() => cambiarPagina(pagina + 1)}>Siguiente</Boton>}
+    </div>
   </div>;
 }
 
@@ -137,13 +147,13 @@ export default function Evidencias({ query = {} }) {
       <Seccion titulo="Registro a respaldar o consultar">
         <div className="form-rejilla">
           <Select label="Tipo de registro" requerido vacio="Selecciona..." opciones={DESTINOS.map((x) => ({ valor: x.valor, texto: x.texto }))} value={f.v.destino} onChange={(e) => f.setV({ destino: e.target.value, a: '', b: '' })} />
+        </div>
           {d && <SelectorRegistro key={d.valor} tipo={d.valor}
             valor={completo ? (d.valor === 'evaluacion' ? `${f.v.a}:${f.v.b}` : String(f.v.a)) : ''}
             alElegir={(valor) => {
               const [a, b = ''] = valor.split(':');
               f.setV({ destino: d.valor, a, b });
             }} />}
-        </div>
       </Seccion>
       {!completo && (
         <Alerta tipo="info">{d ? 'Selecciona un registro para subir o consultar evidencias.' : 'Elige el tipo de registro.'}</Alerta>

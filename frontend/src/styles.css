@@ -332,3 +332,12 @@ td.num, th.num { font-variant-numeric: tabular-nums; }
 
 .btn-icono { padding: .2rem .55rem; display: inline-flex; align-items: center; justify-content: center; }
 .cambio-lista { margin: 0; padding-left: 1rem; font-size: .85rem; }
+.evidencia-registros { margin-top: 1rem; }
+.evidencia-busqueda { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem; }
+.evidencia-busqueda > .campo { flex: 1 1 14rem; margin: 0; }
+.evidencia-resultados { min-width: 0; margin: 1rem 0; padding: .5rem; max-height: 21rem; overflow: auto; }
+.evidencia-opcion { display: flex; align-items: center; gap: .75rem; padding: .65rem; cursor: pointer; }
+.evidencia-opcion + .evidencia-opcion { border-top: 1px solid currentColor; border-color: #d6e7de; }
+.evidencia-opcion:has(:checked) { background: #e5f4ed; }
+.evidencia-opcion > span { min-width: 0; overflow-wrap: anywhere; }
+.evidencia-opcion small { display: block; }
