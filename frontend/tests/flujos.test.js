@@ -25,15 +25,15 @@ await build({
 const app = await import(pathToFileURL(`${temporal}/app.mjs`));
 test.after(async () => { await rm(temporal, { recursive: true, force: true }); });
 
-test('registro repetido muestra conflicto y retira el éxito anterior', async (t) => {
-  let envios = 0;
+test('registro individual selecciona marca y modelo y conserva el UUID si hay que reintentar', async (t) => {
+  const envios = [];
   t.mock.method(globalThis, 'fetch', async (url, opciones) => {
     if (opciones?.method === 'POST') {
-      envios++;
-      return new Response(JSON.stringify(envios === 1
+      envios.push(JSON.parse(opciones.body));
+      return new Response(JSON.stringify(envios.length === 2
         ? { id_dispositivo: 136, codigo_trazabilidad: 'DSP-PRUEBA', estado: 'REGISTRADO' }
         : { error: 'CONFLICTO', mensaje: 'Ya existe un dispositivo registrado con ese número de serie.' }),
-      { status: envios === 1 ? 201 : 409, headers: { 'Content-Type': 'application/json' } });
+      { status: envios.length === 2 ? 201 : 409, headers: { 'Content-Type': 'application/json' } });
     }
     return new Response(JSON.stringify({ categorias: [{ id_categoria: 1, nombre_categoria: 'LAPTOP' }], clasificaciones: [] }),
       { headers: { 'Content-Type': 'application/json' } });
@@ -43,15 +43,21 @@ test('registro repetido muestra conflicto y retira el éxito anterior', async (t
     await act(async () => { vista = create(React.createElement(app.DispositivoNuevo)); });
     await act(async () => {
       vista.root.findAllByType('select')[1].props.onChange({ target: { value: '1' } });
-      vista.root.findAllByType('input')[0].props.onChange({ target: { value: 'AUD-IND-001' } });
     });
-    await act(async () => { await vista.root.findByType('form').props.onSubmit({ preventDefault() {} }); });
-    assert.match(JSON.stringify(vista.toJSON()), /Dispositivo registrado/);
+    await act(async () => { vista.root.findAllByType('select')[2].props.onChange({ target: { value: 'ENCIENDE' } }); });
+    await act(async () => { vista.root.findAllByType('select')[3].props.onChange({ target: { value: 'Dell' } }); });
+    await act(async () => { vista.root.findAllByType('select')[4].props.onChange({ target: { value: 'Latitude' } }); });
     await act(async () => { await vista.root.findByType('form').props.onSubmit({ preventDefault() {} }); });
     const pantalla = JSON.stringify(vista.toJSON());
     assert.match(pantalla, /Ya existe un dispositivo/);
     assert.doesNotMatch(pantalla, /Dispositivo registrado|Sin conexión/);
-    assert.equal(envios, 2);
+    await act(async () => { await vista.root.findByType('form').props.onSubmit({ preventDefault() {} }); });
+    assert.match(JSON.stringify(vista.toJSON()), /Dispositivo registrado/);
+    assert.match(envios[0].numero_serie, /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/);
+    assert.deepEqual(envios[1], envios[0]);
+    assert.equal(envios[0].marca, 'Dell');
+    assert.equal(envios[0].modelo, 'Latitude');
+    assert.equal(envios.length, 2);
   } finally { act(() => vista?.unmount()); }
 });
 

@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { Dispositivos as Api } from '../api/endpoints.js';
 import { useAccion, useAsync, useForm } from '../lib/hooks.js';
 import { useCatalogos } from '../lib/catalogos.js';
+import { MODELOS_POR_CATEGORIA } from '../lib/modelosDispositivo.js';
 import { fecha, fechaHora, num, texto } from '../lib/format.js';
 import { ir } from '../lib/router.jsx';
 import { tiene, R_ } from '../lib/permisos.js';
@@ -20,10 +21,10 @@ export function Dispositivos() {
   return (
     <Pagina titulo="Dispositivos" ayuda="Equipos dentro de tu alcance. El estado indica en que parte del proceso va cada uno."
       acciones={puedeRegistrar && <a className="btn btn-pri" href="#/dispositivos/nuevo">Registrar dispositivo</a>}>
-      <Seccion titulo="Listado">
+      <Seccion titulo="Tus dispositivos">
         <Select label="Filtrar por estado" value={estado} onChange={(e) => { setEstado(e.target.value); setPagina(1); }}
           vacio="Todos los estados" opciones={ESTADOS_DISPOSITIVO.map((x) => ({ valor: x, texto: texto(x) }))} />
-        <Carga estado={est} vacio="No hay dispositivos con ese filtro.">
+        <Carga estado={est} vacio={estado ? "No hay dispositivos en este estado. Prueba con Todos los estados." : "Aún no hay dispositivos. Usa Registrar dispositivo para agregar el primero."}>
           {(d) => (<>
             <Tabla titulo="Dispositivos" clave="id_dispositivo" filas={d.items} columnas={[
               { titulo: 'Código', ver: (f) => <a href={`#/dispositivos/${f.id_dispositivo}`}>{f.codigo_trazabilidad}</a> },
@@ -44,7 +45,8 @@ export function Dispositivos() {
 
 export function DispositivoNuevo() {
   const cat = useCatalogos();
-  const f = useForm({ tipo_registro: 'INDIVIDUAL', id_categoria: '', condicion_declarada: 'ENCIENDE', marca: '', modelo: '', numero_serie: '', peso_kg: '', cantidad_unidades: '' });
+  const f = useForm({ tipo_registro: 'INDIVIDUAL', id_categoria: '', condicion_declarada: '', marca: '', modelo: '', peso_kg: '', cantidad_unidades: '' });
+  const serie = useRef(null);
   const [creado, setCreado] = useState(null);
   const acc = useAccion(Api.registrar);
   const granel = f.v.tipo_registro === 'GRANEL';
@@ -55,48 +57,62 @@ export function DispositivoNuevo() {
     !f.v.tipo_registro && 'selecciona el tipo de registro',
     !f.v.condicion_declarada && 'selecciona la condición declarada',
     ...(granel ? [!pesoValido && 'ingresa un peso mayor que cero', !cantidadValida && 'ingresa una cantidad entera de al menos una unidad']
-      : [!f.v.numero_serie.trim() && 'ingresa el número de serie']),
+      : []),
   ].filter(Boolean);
   const enviar = async (e) => {
     e.preventDefault();
-    if (requisitos.length) return;
+    if (requisitos.length || creado || acc.enviando) return;
     setCreado(null);
     const b = { tipo_registro: f.v.tipo_registro, id_categoria: Number(f.v.id_categoria), condicion_declarada: f.v.condicion_declarada };
     if (granel) { b.peso_kg = f.v.peso_kg; b.cantidad_unidades = Number(f.v.cantidad_unidades); }
-    else { b.numero_serie = f.v.numero_serie.trim(); if (f.v.marca) b.marca = f.v.marca; if (f.v.modelo) b.modelo = f.v.modelo; }
+    else {
+      serie.current ??= globalThis.crypto.randomUUID();
+      b.numero_serie = serie.current;
+      if (f.v.marca) b.marca = f.v.marca;
+      if (f.v.modelo) b.modelo = f.v.modelo;
+    }
     const r = await acc.ejecutar(b);
     if (r) setCreado(r);
   };
   return (
-    <Pagina titulo="Registrar dispositivo" ayuda="Un equipo individual lleva número de serie. Un registro a granel lleva peso y cantidad, sin serie.">
+    <Pagina titulo="Registrar dispositivo" ayuda="Elige qué vas a entregar y dinos en qué estado está.">
       {creado && (
-        <Alerta tipo="exito" titulo="Dispositivo registrado" accion={<p><a href={`#/dispositivos/${creado.id_dispositivo}`}>Ver {creado.codigo_trazabilidad}</a> o registra otro abajo.</p>}>
-          Codigo de trazabilidad {creado.codigo_trazabilidad}, estado {texto(creado.estado)}.
+        <Alerta tipo="exito" titulo="Dispositivo registrado" accion={<p><a href={`#/dispositivos/${creado.id_dispositivo}`}>Ver dispositivo</a>{' '}
+          <Boton tipo="secundario" onClick={() => { serie.current = null; f.reiniciar(); setCreado(null); }}>Registrar otro</Boton></p>}>
+          Código de trazabilidad {creado.codigo_trazabilidad}.
         </Alerta>
       )}
-      <Seccion titulo="Datos del equipo">
-        <Carga estado={cat}>{(c) => (
+      {!creado && <Seccion titulo="Datos del equipo">
+        <Carga estado={cat}>{(c) => {
+          const categoria = c.categorias.find((x) => String(x.id_categoria) === f.v.id_categoria);
+          const marcas = MODELOS_POR_CATEGORIA[categoria?.nombre_categoria] || {};
+          const opciones = (valores) => valores.map((valor) => ({ valor, texto: valor }));
+          return (
           <form onSubmit={enviar} noValidate>
             <div className="form-rejilla">
-              <Select label="Tipo de registro" requerido opciones={[{ valor: 'INDIVIDUAL', texto: 'Individual (con serie)' }, { valor: 'GRANEL', texto: 'A granel (peso y cantidad)' }]} vacio="Selecciona..." {...f.enlazar('tipo_registro')} errorApi={acc.error} />
-              <Select label="Categoría" requerido opciones={c.categorias.map((x) => ({ valor: x.id_categoria, texto: x.nombre_categoria }))} {...f.enlazar('id_categoria')} errorApi={acc.error} />
-              <Select label="Condición declarada" requerido opciones={CONDICIONES} {...f.enlazar('condicion_declarada')} errorApi={acc.error} />
+              <Select label="¿Qué vas a entregar?" requerido opciones={[{ valor: 'INDIVIDUAL', texto: 'Un equipo' }, { valor: 'GRANEL', texto: 'Varios equipos (peso y cantidad)' }]} {...f.enlazar('tipo_registro')} errorApi={acc.error} />
+              <Select label="Tipo de equipo" requerido vacio="Elige una categoría" opciones={c.categorias.map((x) => ({ valor: x.id_categoria, texto: texto(x.nombre_categoria) }))} {...f.enlazar('id_categoria')}
+                onChange={(e) => f.setV({ ...f.v, id_categoria: e.target.value, marca: '', modelo: '' })} errorApi={acc.error} />
+              <Select label="¿En qué estado está?" requerido vacio="Elige la condición" opciones={CONDICIONES} {...f.enlazar('condicion_declarada')} errorApi={acc.error} />
               {!granel && <>
-                <Input label="Número de serie" requerido maxLength="60" ayuda="Identifica de forma única al equipo; no puede quedar vacío." {...f.enlazar('numero_serie')} error={f.v.numero_serie && !f.v.numero_serie.trim() ? 'Escribe una serie válida, sin usar solo espacios.' : undefined} errorApi={acc.error} />
-                <Input label="Marca" {...f.enlazar('marca')} errorApi={acc.error} />
-                <Input label="Modelo" {...f.enlazar('modelo')} errorApi={acc.error} />
+                <Select label="Marca" vacio="No sé / No está en la lista" disabled={!categoria || !Object.keys(marcas).length}
+                  opciones={opciones(Object.keys(marcas))} {...f.enlazar('marca')}
+                  onChange={(e) => f.setV({ ...f.v, marca: e.target.value, modelo: '' })} errorApi={acc.error} />
+                <Select label="Modelo o familia" vacio="No sé / No está en la lista" disabled={!f.v.marca}
+                  opciones={opciones(marcas[f.v.marca] || [])} {...f.enlazar('modelo')} errorApi={acc.error} />
               </>}
               {granel && <>
                 <Input label="Peso total (kg)" type="number" step="0.001" min="0.001" requerido ayuda="Peso del registro completo, mayor que cero." {...f.enlazar('peso_kg')} error={f.v.peso_kg !== '' && !pesoValido ? 'El peso debe ser un número mayor que cero.' : undefined} errorApi={acc.error} />
                 <Input label="Cantidad de unidades" type="number" step="1" min="1" requerido ayuda="Cuenta los equipos físicos; usa un entero de al menos 1." {...f.enlazar('cantidad_unidades')} error={f.v.cantidad_unidades !== '' && !cantidadValida ? 'La cantidad debe ser un entero de al menos 1.' : undefined} errorApi={acc.error} />
               </>}
             </div>
-            <ErrorApi error={acc.error} ayuda={{ 409: 'Revisa el dispositivo existente o usa la serie de otro equipo.' }} />
+            {!granel && <p className="nota">EcoRAEE genera el número de serie automáticamente al guardar.</p>}
+            <ErrorApi error={acc.error} ayuda={{ 409: 'Revisa el listado de dispositivos antes de volver a registrar.' }} />
             {requisitos.length > 0 && <p className="nota" role="status">Para registrar: {requisitos.join('; ')}.</p>}
-            <Boton type="submit" enviando={acc.enviando} disabled={requisitos.length > 0}>Registrar</Boton>
+            <Boton type="submit" enviando={acc.enviando} disabled={requisitos.length > 0}>Guardar dispositivo</Boton>
           </form>
-        )}</Carga>
-      </Seccion>
+        ); }}</Carga>
+      </Seccion>}
     </Pagina>
   );
 }
