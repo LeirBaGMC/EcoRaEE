@@ -37,10 +37,11 @@ Estado: **aplicado y verificado en AWS** (9 dic 2026), cuenta del usuario IAM `C
 
 ## Despliegue continuo por servicio (GitHub Actions)
 
-`.github/workflows/deploy.yml` se ejecuta al hacer push a `main` con cambios en `backend/`:
+`.github/workflows/deploy.yml` se ejecuta al hacer push a `main` con cambios en backend, frontend o el workflow:
 1. Detecta que microservicios cambiaron (archivos propios de cada servicio; si cambia el codigo comun, todos).
 2. Para cada uno: construye su Dockerfile, sube la imagen a su repositorio ECR con el commit como etiqueta, registra una nueva revision de su definicion de tarea y actualiza **solo ese servicio** ECS.
-3. Tambien se puede lanzar a mano (Actions → "Desplegar microservicios en ECS" → Run workflow) eligiendo un servicio.
+3. Si hay cambios de frontend, ejecuta las pruebas, compila con `VITE_API_URL=/api`, publica los recursos en S3 y sube `index.html` al final. Espera a que CloudFront complete la invalidación. Si también cambió el backend, espera primero a que se despliegue.
+4. Para publicar manualmente, selecciona Actions → "Desplegar EcoRAEE" → Run workflow → `frontend`. Antes del primer despliegue, aplica la política Terraform `aws_iam_role_policy.github_frontend` en la cuenta del proyecto.
 
 GitHub se autentica con OIDC contra el rol `ecoraee-demo-github-despliegue` (`github.tf`), que solo acepta la rama `main` de `LeirBaGMC/EcoRaEE` y solo puede subir a los 4 repositorios ECR y actualizar los 4 servicios del cluster. No hay claves de AWS en GitHub.
 

@@ -1,17 +1,17 @@
-name: Desplegar microservicios en ECS
+name: Desplegar EcoRAEE
 # Despliega SOLO los microservicios cuyo codigo cambio. Cada servicio se construye con su Dockerfile,
 # se sube a su repositorio ECR y se actualiza su servicio ECS sin tocar a los demas.
 # Autenticacion con OIDC: GitHub no guarda claves de AWS (rol definido en deploy/terraform/github.tf).
 on:
   push:
     branches: [main]
-    paths: ['backend/**']
+    paths: ['backend/**', 'frontend/**', '.github/workflows/deploy.yml']
   workflow_dispatch:
     inputs:
       servicio:
         description: 'Servicio a desplegar'
         type: choice
-        options: [todos, identidad, operaciones, evidencias, worker-eventos]
+        options: [todos, frontend, identidad, operaciones, evidencias, worker-eventos]
         default: todos
 
 permissions:
@@ -33,6 +33,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       servicios: ${{ steps.cambios.outputs.servicios }}
+      frontend: ${{ steps.cambios.outputs.frontend }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -44,10 +45,23 @@ jobs:
         run: |
           TODOS='["identidad","operaciones","evidencias","worker-eventos"]'
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ "$ENTRADA" = "frontend" ]; then
+              echo 'servicios=[]' >> "$GITHUB_OUTPUT"
+              echo 'frontend=true' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            [ "$ENTRADA" != "todos" ] || echo 'frontend=true' >> "$GITHUB_OUTPUT"
             [ "$ENTRADA" = "todos" ] && echo "servicios=$TODOS" >> "$GITHUB_OUTPUT" || echo "servicios=[\"$ENTRADA\"]" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if ! git cat-file -e "$ANTES" 2>/dev/null; then echo "servicios=$TODOS" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if ! git cat-file -e "$ANTES" 2>/dev/null; then
+            echo "servicios=$TODOS" >> "$GITHUB_OUTPUT"
+            echo 'frontend=true' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! git diff --quiet "$ANTES" "$GITHUB_SHA" -- frontend .github/workflows/deploy.yml; then
+            echo 'frontend=true' >> "$GITHUB_OUTPUT"
+          fi
           git diff --name-only "$ANTES" "$GITHUB_SHA" -- backend > cambios.txt
           cat cambios.txt
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
@@ -65,7 +79,8 @@ jobs:
               "evidencias": ["backend/microservicios/evidencias/", "backend/app/servicios/evidencias.py",
                              "backend/app/api/evidencias.py", "backend/app/api/flujo.py",
                              "backend/app/api/seguimiento.py", "backend/app/services/evidencia_service.py",
-                             "backend/app/services/flujo_service.py", "backend/app/services/seguimiento_service.py"],
+                            "backend/app/services/flujo_service.py", "backend/app/services/seguimiento_service.py",
+                            "backend/app/persistence/evidencias.py"],
               "worker-eventos": ["backend/microservicios/worker-eventos/", "backend/app/worker.py"],
           }
           # Lo que no es de un solo servicio pero entra en la imagen (codigo comun) los afecta a todos.
@@ -125,5 +140,41 @@ jobs:
         run: |
           aws ecs update-service --cluster "$CLUSTER" --service "${{ matrix.servicio }}" --task-definition "$TAREA" --query 'service.deployments[0].id' --output text
           aws ecs wait services-stable --cluster "$CLUSTER" --services "${{ matrix.servicio }}"
+          ACTUAL=$(aws ecs describe-services --cluster "$CLUSTER" --services "${{ matrix.servicio }}" --query 'services[0].taskDefinition' --output text)
+          test "$ACTUAL" = "$TAREA"
           aws ecs describe-services --cluster "$CLUSTER" --services "${{ matrix.servicio }}" \
             --query 'services[0].{servicio:serviceName,tareas:runningCount,estado:deployments[0].rolloutState,version:taskDefinition}' --output table
+
+  publicar-frontend:
+    needs: [detectar, desplegar]
+    if: ${{ !cancelled() && needs.detectar.result == 'success' && needs.detectar.outputs.frontend == 'true' && (needs.desplegar.result == 'success' || needs.desplegar.result == 'skipped') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      BUCKET_FRONTEND: ecoraee-g8-2026-frontend
+      DISTRIBUCION: E2VCDFIB5JND1R
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npm test
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+        env:
+          VITE_API_URL: /api
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.ROL_DESPLIEGUE }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Publicar archivos y renovar CloudFront
+        run: |
+          aws s3 sync frontend/dist/ "s3://$BUCKET_FRONTEND/" --exclude index.html --no-progress
+          aws s3 cp frontend/dist/index.html "s3://$BUCKET_FRONTEND/index.html" --cache-control 'no-cache' --no-progress
+          ID=$(aws cloudfront create-invalidation --distribution-id "$DISTRIBUCION" --paths '/*' --query Invalidation.Id --output text)
+          aws cloudfront wait invalidation-completed --distribution-id "$DISTRIBUCION" --id "$ID"
