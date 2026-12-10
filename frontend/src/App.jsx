@@ -143,7 +143,6 @@ export default function App() {
           );
         })}
         </nav>
-        <div className="lateral-pie">EcoRAEE Cloud<small>Trazabilidad de principio a fin</small></div>
       </div>
       <div className="cuerpo" inert={menuAbierto ? '' : undefined} aria-hidden={menuAbierto || undefined}>
         <div className="barra">

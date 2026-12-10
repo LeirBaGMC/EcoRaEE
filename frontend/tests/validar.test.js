@@ -35,9 +35,14 @@ test('formatos de código, usuario, correo, ciudad y serie', () => {
 });
 
 test('el buscador de zonas solo ofrece sectores del catálogo', () => {
-  const opciones = V.opcionesZona({ 'Quito Norte': ['Iñaquito', 'Kennedy'], 'Quito Sur': ['Solanda'] });
+  const opciones = V.opcionesZona({ 'Quito Norte': ['Iñaquito', 'Kennedy', 'Mariscal Sucre'], 'Quito Sur': ['Solanda'] });
   assert.deepEqual(V.filtrarZonas(opciones, 'inaq').map((o) => o.valor), ['Iñaquito (Quito Norte)']);
   assert.deepEqual(V.filtrarZonas(opciones, 'carolina').map((o) => o.parroquia), ['Iñaquito']);
+  for (const consulta of ['Floresta', 'la floresta']) {
+    assert.deepEqual(V.filtrarZonas(opciones, consulta), [{
+      barrio: 'La Floresta', parroquia: 'Mariscal Sucre', zona: 'Quito Norte', valor: 'Mariscal Sucre (Quito Norte)',
+    }]);
+  }
   assert.deepEqual(V.filtrarZonas(opciones, 'asdddd'), []);
   assert.equal(V.valorZona('Solanda (Quito Sur)', '  Av. Ajaví  '), 'Solanda (Quito Sur) · Av. Ajaví');
   assert.equal(V.zonaValida('', ''), false);

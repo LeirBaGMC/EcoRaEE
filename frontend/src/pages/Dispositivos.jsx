@@ -20,12 +20,12 @@ export function Dispositivos() {
   const est = useAsync(() => Api.listar(pagina, 20, estado || undefined), [pagina, estado]);
   const puedeRegistrar = tiene(usuario, R_.G, R_.O);
   return (
-    <Pagina titulo="Dispositivos" ayuda="Equipos dentro de tu alcance. El estado indica en que parte del proceso va cada uno."
+    <Pagina titulo="Dispositivos" ayuda="Abre el código de un equipo para ver su historial."
       acciones={puedeRegistrar && <a className="btn btn-pri" href="#/dispositivos/nuevo">Registrar dispositivo</a>}>
       <Seccion titulo="Tus dispositivos">
         <Select label="Filtrar por estado" value={estado} onChange={(e) => { setEstado(e.target.value); setPagina(1); }}
           vacio="Todos los estados" opciones={ESTADOS_DISPOSITIVO.map((x) => ({ valor: x, texto: texto(x) }))} />
-        <Carga estado={est} vacio={estado ? "No hay dispositivos en este estado. Prueba con Todos los estados." : "Aún no hay dispositivos. Usa Registrar dispositivo para agregar el primero."}>
+        <Carga estado={est} vacio={estado ? 'No hay dispositivos en este estado.' : puedeRegistrar ? 'Pulsa «Registrar dispositivo» para agregar tu primer equipo.' : 'No hay dispositivos para consultar.'}>
           {(d) => (<>
             <Tabla titulo="Dispositivos" clave="id_dispositivo" filas={d.items} columnas={[
               { titulo: 'Código', ver: (f) => <a href={`#/dispositivos/${f.id_dispositivo}`}>{f.codigo_trazabilidad}</a> },

@@ -53,8 +53,6 @@ button:disabled, select:disabled, input:disabled { cursor: not-allowed; }
 .lateral li a { display: flex; align-items: center; gap: .65rem; min-height: 2.5rem; padding: .45rem .7rem; border-radius: .85rem; text-decoration: none; color: var(--tinta-2); font-size: .85rem; font-weight: 500; transition: background var(--eco-t-rapido), color var(--eco-t-rapido), transform var(--eco-t-rapido); }
 .lateral a[aria-current="page"] { background: var(--eco-verde-osc); color: #fff; font-weight: 600; }
 .icono { flex-shrink: 0; }
-.lateral-pie { margin-top: auto; padding: 1.5rem .7rem 0; font-size: .75rem; font-weight: 600; color: var(--tinta-2); }
-.lateral-pie small { display: block; font-weight: 400; margin-top: .15rem; }
 .cuerpo { min-width: 0; display: flex; flex-direction: column; }
 .barra { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 1rem; min-height: 4.25rem; padding: .6rem var(--app-relleno); background: #fff; border-bottom: 1px solid var(--linea); }
 .ubicacion-barra { display: none; flex: 1; min-width: 0; color: var(--tinta-2); font-size: .8rem; }
@@ -222,7 +220,6 @@ td.num, th.num { font-variant-numeric: tabular-nums; }
 .acceso p { font-size: .8rem; line-height: 1.45; color: var(--tinta-2); margin: 0; }
 .flecha { margin-left: auto; color: var(--tinta-2); flex: none; transition: transform var(--eco-t-rapido), color var(--eco-t-rapido); }
 .inicio-aside { background: #fff; border: 1px solid var(--linea); border-radius: var(--radio); padding: 1.25rem; }
-.inicio-aside .nota { margin: .25rem 0 0; }
 .recorrido { list-style: none; padding: 0; margin: 1.1rem 0; }
 .recorrido li { display: flex; gap: .7rem; position: relative; padding-bottom: 1.1rem; }
 .recorrido li:last-child { padding-bottom: 0; }
@@ -230,9 +227,6 @@ td.num, th.num { font-variant-numeric: tabular-nums; }
 .recorrido li > span { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; flex-shrink: 0; border-radius: 50%; background: var(--eco-suave); color: var(--verde); font-size: .75rem; font-weight: 700; }
 .recorrido strong { font-size: .84rem; }
 .recorrido p { font-size: .78rem; color: var(--tinta-2); margin: .1rem 0 0; }
-.nota-circular { display: flex; gap: .6rem; align-items: center; border-top: 1px solid var(--linea); padding-top: .9rem; color: var(--eco-verde); }
-.nota-circular p { font-size: .78rem; color: var(--tinta-2); margin: 0; }
-.nota-circular strong { color: var(--tinta); font-weight: 600; }
 
 /* Acceso: ingresar y registro */
 .acceso-pagina { position: relative; min-height: 100svh; display: flex; flex-direction: column; overflow: hidden; background-color: #f6fbf6; background-image: linear-gradient(rgba(15,92,63,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(15,92,63,.045) 1px, transparent 1px); background-size: 64px 64px; }
