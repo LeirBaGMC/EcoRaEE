@@ -6,11 +6,21 @@ const LETRA = 'A-Za-zÁÉÍÓÚÜÑáéíóúüñ';
 const PERMITIDOS = new RegExp(`^[${LETRA}0-9 .,;:()#/&'°º\\-]+$`);
 const SOLO_NOMBRE = new RegExp(`^[${LETRA} .'\\-]+$`);
 const PALABRA = new RegExp(`[${LETRA}]+`, 'g');
+const CARACTER_AJENO_A_DIRECCION = new RegExp(`[^${LETRA}0-9 .,()#/\\-]`, 'g');
 const CODIGO = /^[A-Z0-9]+(?:-[A-Z0-9]+)*$/;
 const SERIE = /^[A-Za-z0-9][A-Za-z0-9\-_/.]*$/;
 const USUARIO = /^[a-z0-9]+(?:[._-][a-z0-9]+)*$/;
 const CORREO = /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/;
 export const SEPARADOR_ZONA = ' · ';
+export const MAX_REFERENCIA = 60;
+
+export function filtrarReferencia(valor) {
+  return valor.normalize('NFC')
+    .replace(/\s/g, ' ')
+    .replace(CARACTER_AJENO_A_DIRECCION, '')
+    .replace(/\d{9,}/g, (numero) => numero.slice(0, 8))
+    .slice(0, MAX_REFERENCIA);
+}
 
 export const limpiar = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
 const sinTildes = (p) => p.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
