@@ -93,6 +93,8 @@ Registrar cada caso como **pasa**, **falla** o **pendiente**. Anotar rol, pasos,
 - [ ] Continuar el flujo PRUEBA-FLUJO desde "crear lote y solicitud" con los roles siguientes y anotar resultados.
 - [ ] Completar la auditoría del Generador y comprobar carga y consulta de evidencias desde la interfaz con los roles correctos. Ensayar el flujo de trazabilidad con el mismo dispositivo.
 - [x] Diagrama en Lucidchart con íconos AWS, dos páginas (desplegada y futura): <https://lucid.app/lucidchart/808ef32b-b18d-45e8-833f-5dc1471e38ce/edit>. Las versiones anteriores están en la carpeta "Descartados EcoRAEE". Falta la revisión del equipo.
+  - En la vista desplegada, la etiqueta de escalado aplica a Identidad, Operaciones y Evidencias: 1–2 tareas por servicio, con objetivo de CPU del 60 %. El worker tiene una tarea.
+  - Se verificó en AWS que el Gateway Endpoint de S3 está disponible en `us-east-1` y asociado a dos tablas de rutas. El diagrama lo identifica en la conexión entre Evidencias y su bucket.
 - [ ] Capturar evidencia de los servicios activos, roles IAM, monitoreo y eventos. Ensayar con el [guion](defense/demo-script.md), grabar y subir el MP4.
 
 ### Antes de la defensa
