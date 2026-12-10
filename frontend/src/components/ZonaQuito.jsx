@@ -1,11 +1,16 @@
 import { useId, useMemo, useRef, useState } from 'react';
 import { MapPin, Search, X } from 'lucide-react';
-import { normalizar, useDebounce } from '../lib/hooks.js';
+import { normalizar } from '../lib/hooks.js';
 import { SEPARADOR_ZONA, siEscrito, textoLibre } from '../lib/validar.js';
 
 const MAX_SUGERENCIAS = 8;
 // Barrios conocidos que no son parroquias: se buscan por su nombre y llevan a la parroquia correcta.
-const BARRIOS = { 'la carolina': 'Iñaquito', 'la mariscal': 'Mariscal Sucre', carapungo: 'Calderón' };
+const BARRIOS = {
+  'La Carolina': 'Iñaquito',
+  'La Floresta': 'Mariscal Sucre',
+  'La Mariscal': 'Mariscal Sucre',
+  Carapungo: 'Calderón',
+};
 
 // Arma la lista plana "Iñaquito (Quito Norte)" a partir del catálogo { zona: [parroquias] } del backend.
 export function opcionesZona(zonas) {
@@ -27,8 +32,11 @@ export function filtrarZonas(opciones, consulta) {
     if (p.startsWith(q)) empieza.push(o);
     else if (p.includes(q) || normalizar(o.zona).includes(q)) contiene.push(o);
   }
-  const porBarrio = Object.entries(BARRIOS).filter(([b]) => b.includes(q) && q.length >= 3).map(([, p]) => p);
-  const barrios = opciones.filter((o) => porBarrio.includes(o.parroquia) && !empieza.includes(o) && !contiene.includes(o));
+  const porBarrio = Object.entries(BARRIOS).filter(([b]) => q.length >= 3 && normalizar(b).includes(q));
+  const barrios = opciones.flatMap((o) => {
+    const coincidencia = porBarrio.find(([, parroquia]) => parroquia === o.parroquia);
+    return coincidencia && !empieza.includes(o) && !contiene.includes(o) ? [{ ...o, barrio: coincidencia[0] }] : [];
+  });
   return [...empieza, ...barrios, ...contiene].slice(0, MAX_SUGERENCIAS);
 }
 
@@ -40,11 +48,10 @@ export default function ZonaQuito({ zonas, lugar, referencia, alCambiar, errorAp
   const [consulta, setConsulta] = useState('');
   const [abierto, setAbierto] = useState(false);
   const [activo, setActivo] = useState(0);
-  const consultaEstable = useDebounce(consulta, 200);
-  const sugerencias = useMemo(() => filtrarZonas(opciones, consultaEstable), [opciones, consultaEstable]);
+  const sugerencias = useMemo(() => filtrarZonas(opciones, consulta), [opciones, consulta]);
   const entrada = useRef(null);
   const errRef = siEscrito(referencia, textoLibre, { maximo: 60 });
-  const sinCoincidencias = consultaEstable.trim() && !sugerencias.length;
+  const sinCoincidencias = consulta.trim() && !sugerencias.length;
 
   const elegir = (o) => { alCambiar({ lugar: o.valor, referencia }); setConsulta(''); setAbierto(false); };
   const teclas = (e) => {
@@ -68,7 +75,7 @@ export default function ZonaQuito({ zonas, lugar, referencia, alCambiar, errorAp
         ) : (
           <div className="buscador">
             <Search size={16} aria-hidden="true" />
-            <input ref={entrada} id={`${id}-q`} type="search" autoComplete="off" placeholder="Escribe el barrio o parroquia, por ejemplo Carolina, Solanda, Cumbayá"
+            <input ref={entrada} id={`${id}-q`} type="search" autoComplete="off" placeholder="Ej. La Floresta, Solanda o Cumbayá"
               role="combobox" aria-expanded={abierto && sugerencias.length > 0} aria-controls={`${id}-lista`} aria-autocomplete="list"
               aria-activedescendant={abierto && sugerencias[activo] ? `${id}-op-${activo}` : undefined}
               value={consulta} onChange={(e) => { setConsulta(e.target.value); setAbierto(true); setActivo(0); }}
@@ -79,14 +86,14 @@ export default function ZonaQuito({ zonas, lugar, referencia, alCambiar, errorAp
           <ul id={`${id}-lista`} role="listbox" className="zona-sugerencias">
             {sugerencias.map((o, i) => (
               <li key={o.valor} id={`${id}-op-${i}`} role="option" aria-selected={i === activo}
-                onMouseDown={(e) => { e.preventDefault(); elegir(o); }} onMouseEnter={() => setActivo(i)}>
-                <strong>{o.parroquia}</strong><small>{o.zona}</small>
+                onMouseDown={(e) => e.preventDefault()} onClick={() => elegir(o)} onMouseEnter={() => setActivo(i)}>
+                <strong>{o.barrio || o.parroquia}</strong><small>{o.barrio ? `${o.parroquia} · ${o.zona}` : o.zona}</small>
               </li>
             ))}
           </ul>
         )}
-        {!lugar && sinCoincidencias && <small className="msg-error" role="status">No hay un sector de Quito con ese nombre. Prueba con el nombre de la parroquia.</small>}
-        {!lugar && !consulta && <small>Elige un sector de la lista; no se acepta texto libre.</small>}
+        {!lugar && sinCoincidencias && <small role="status">Sin resultados. Busca por parroquia.</small>}
+        {!lugar && !consulta && <small>Busca y selecciona tu sector.</small>}
         {errorApi && !lugar && <small className="msg-error">{errorApi}</small>}
       </div>
       <div className="campo">

@@ -1,4 +1,4 @@
-import { ArrowUpRight, RefreshCw } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { MENU, puedeVer, R_, tiene } from '../lib/permisos.js';
 import { Pagina } from '../components/ui.jsx';
@@ -49,9 +49,12 @@ export default function Inicio() {
           <div className="accesos-grid">{secundarios.map(m => <a className="acceso" href={`#${m.ruta}`} key={m.ruta}><span className="acceso-icono"><Icono ruta={m.ruta}/></span><div><h3>{m.titulo}</h3><p>{descripcion(m.ruta)}</p></div><ArrowUpRight className="flecha" size={16} aria-hidden="true" /></a>)}</div></>}
         </section>
         <aside className="inicio-aside">
-          <h2>De residuo a recurso</h2><p className="nota">Cada etapa conserva su historia y su responsable.</p>
-          <ol className="recorrido">{[['Registro','Identificar y recibir los equipos.'],['Evaluación','Definir su condición y potencial.'],['Destino','Reutilizar, reparar o reciclar.'],['Trazabilidad','Documentar y confirmar el cierre.']].map(([titulo,texto],i)=><li key={titulo}><span>{i + 1}</span><div><strong>{titulo}</strong><p>{texto}</p></div></li>)}</ol>
-          <div className="nota-circular"><RefreshCw size={20} aria-hidden="true" /><p>Más vida útil.<br/><strong>Menos residuos electrónicos.</strong></p></div>
+          <h2>De residuo a recurso</h2>
+          <ol className="recorrido">{[
+            ['Registro y recepción', 'El equipo se registra y llega al centro.'],
+            ['Evaluación técnica', 'Se revisa su estado y se decide el destino.'],
+            ['Destino y cierre', 'Se confirma la entrega, el reciclaje o la disposición final.'],
+          ].map(([titulo, descripcion], i) => <li key={titulo}><span aria-hidden="true">{i + 1}</span><div><strong>{titulo}</strong><p>{descripcion}</p></div></li>)}</ol>
         </aside>
       </div>
     </Pagina>

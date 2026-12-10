@@ -36,12 +36,11 @@ function NuevaSolicitud({ alCrear }) {
     if (s) { setHecho({ lote: l, solicitud: s }); setLote(null); setElegidos([]); f.reiniciar(); disp.recargar(); alCrear(); }
   };
   return (
-    <Seccion titulo="Nueva solicitud" ayuda="Elige dispositivos registrados para formar un lote y pide su recolección o entrega directa.">
+    <Seccion titulo="Nueva solicitud" ayuda="Marca los equipos y elige cómo los entregarás.">
       {hecho && <Alerta tipo="exito" titulo="Solicitud creada">Lote {hecho.lote.codigo_lote} con {hecho.lote.total_dispositivos} dispositivo(s). Solicitud {hecho.solicitud.codigo_solicitud}, estado {texto(hecho.solicitud.estado_solicitud)}.</Alerta>}
       <Carga estado={disp} vacio="No tienes dispositivos en estado Registrado. Registra uno primero.">{(d) => (
         <form onSubmit={enviar} noValidate>
           <Buscador label="Buscar dispositivos registrados" placeholder="Código, marca, modelo o categoría" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
-          <p className="nota">Ordenados por código. Puedes seleccionar varios registros.</p>
           <fieldset className="lista-check lista-dispositivos" disabled={!!lote}>
             <legend>Dispositivos registrados ({elegidos.length} elegido(s))</legend>
             {[...d.items].sort((a, b) => a.codigo_trazabilidad.localeCompare(b.codigo_trazabilidad, 'es')).filter((x) => normalizar(`${x.codigo_trazabilidad} ${x.marca || ''} ${x.modelo || ''} ${x.nombre_categoria || ''}`).includes(normalizar(busquedaEstable.trim()))).map((x) => <Casilla key={x.id_dispositivo} label={<><strong>{[x.marca, x.modelo].filter(Boolean).join(' ') || `${texto(x.tipo_registro)}${x.nombre_categoria ? ` — ${x.nombre_categoria}` : ''}`}</strong><span>{x.codigo_trazabilidad}</span>{x.tipo_registro === 'GRANEL' && <small>{num(x.cantidad_unidades)} unidades · {num(x.peso_kg)} kg</small>}</>} checked={elegidos.includes(x.id_dispositivo)} onChange={() => alternar(x.id_dispositivo)} />)}
@@ -54,10 +53,10 @@ function NuevaSolicitud({ alCrear }) {
           <Carga estado={cat}>{(c) => (c.zonas
             ? <ZonaQuito zonas={c.zonas} lugar={f.v.lugar} referencia={f.v.referencia} errorApi={errorCampo(crearSol.error, 'zona_referencial')}
                 alCambiar={({ lugar, referencia }) => f.setV((x) => ({ ...x, lugar, referencia }))} />
-            : <Alerta tipo="aviso">El catálogo de sectores aún no está disponible en el servidor. Actualiza el backend.</Alerta>)}</Carga>
+            : <Alerta tipo="aviso">La lista de sectores no está disponible. Intenta más tarde.</Alerta>)}</Carga>
           <ErrorApi error={crearLote.error} />
           <ErrorApi error={crearSol.error} />
-          <Boton type="submit" enviando={crearLote.enviando || crearSol.enviando} ayudaDeshabilitado="Selecciona al menos un equipo, una modalidad y un sector de Quito de la lista." disabled={(!lote && elegidos.length === 0) || !f.v.modalidad || !zonaOk}>{lote ? 'Reintentar solicitud' : 'Crear lote y solicitud'}</Boton>
+          <Boton type="submit" enviando={crearLote.enviando || crearSol.enviando} ayudaDeshabilitado={!lote && !elegidos.length ? 'Marca al menos un equipo.' : !f.v.modalidad ? 'Elige una modalidad.' : !f.v.lugar ? 'Selecciona un sector de Quito.' : undefined} disabled={(!lote && elegidos.length === 0) || !f.v.modalidad || !zonaOk}>{lote ? 'Reintentar solicitud' : 'Enviar solicitud'}</Boton>
         </form>
       )}</Carga>
     </Seccion>
@@ -92,11 +91,10 @@ export default function Solicitudes() {
   const lista = useAsync(() => Lotes.listarSolicitudes(pagina, 20, estado || undefined), [pagina, estado]);
   const esCoord = tiene(usuario, R_.C);
   return (
-    <Pagina titulo="Lotes y solicitudes" ayuda="El generador pide la recolección. El coordinador la programa y confirma que se recolecto. El centro recibe despues.">
+    <Pagina titulo="Lotes y solicitudes">
       {tiene(usuario, R_.G) && <NuevaSolicitud alCrear={() => { if (estado === 'PENDIENTE' && pagina === 1) lista.recargar(); else { setEstado('PENDIENTE'); setPagina(1); } }} />}
-      <Seccion titulo="Solicitudes">
+      <Seccion titulo="Solicitudes" ayuda={esCoord ? 'Programa las recolecciones pendientes. Cuando retires los equipos, pulsa «Marcar recolectado».' : undefined}>
         <Select label="Filtrar por estado" value={estado} vacio="Todos" onChange={(e) => { setEstado(e.target.value); setPagina(1); }} opciones={['PENDIENTE', 'PROGRAMADA', 'ATENDIDA'].map((x) => ({ valor: x, texto: texto(x) }))} />
-        <p className="nota">Más recientes primero. Una recolección programada conserva ese estado hasta que el centro registra su recepción.</p>
         <Carga estado={lista} vacio="No hay solicitudes.">{(d) => (<>
           <Tabla titulo="Solicitudes" clave="id_solicitud" filas={d.items} columnas={[
             { titulo: 'Solicitud', ver: (f) => `${f.codigo_solicitud} (#${f.id_solicitud})` },
