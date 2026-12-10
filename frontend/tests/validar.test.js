@@ -50,6 +50,15 @@ test('el buscador de zonas solo ofrece sectores del catálogo', () => {
   assert.equal(V.zonaValida('Solanda (Quito Sur)', ''), true);
 });
 
+test('referencia conserva direcciones y filtra símbolos y secuencias numéricas largas', () => {
+  assert.equal(V.filtrarReferencia('Calle 12 de Octubre #N24-36'), 'Calle 12 de Octubre #N24-36');
+  assert.equal(V.filtrarReferencia('Av. Colón (entrada / norte)'), 'Av. Colón (entrada / norte)');
+  assert.equal(V.filtrarReferencia('"1=1"'), '11');
+  const soloNumeros = V.filtrarReferencia('2'.repeat(60));
+  assert.equal(soloNumeros, '22222222');
+  assert.equal(V.zonaValida('Solanda (Quito Sur)', soloNumeros), false);
+});
+
 test('debounce ejecuta una sola vez al terminar de escribir', async () => {
   const llamadas = [];
   const f = V.debounce((x) => llamadas.push(x), 30);

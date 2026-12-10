@@ -1,7 +1,7 @@
 import { useId, useMemo, useRef, useState } from 'react';
 import { MapPin, Search, X } from 'lucide-react';
 import { normalizar } from '../lib/hooks.js';
-import { SEPARADOR_ZONA, siEscrito, textoLibre } from '../lib/validar.js';
+import { filtrarReferencia, MAX_REFERENCIA, SEPARADOR_ZONA, siEscrito, textoLibre } from '../lib/validar.js';
 
 const MAX_SUGERENCIAS = 8;
 // Barrios conocidos que no son parroquias: se buscan por su nombre y llevan a la parroquia correcta.
@@ -50,7 +50,7 @@ export default function ZonaQuito({ zonas, lugar, referencia, alCambiar, errorAp
   const [activo, setActivo] = useState(0);
   const sugerencias = useMemo(() => filtrarZonas(opciones, consulta), [opciones, consulta]);
   const entrada = useRef(null);
-  const errRef = siEscrito(referencia, textoLibre, { maximo: 60 });
+  const errRef = siEscrito(referencia, textoLibre, { maximo: MAX_REFERENCIA });
   const sinCoincidencias = consulta.trim() && !sugerencias.length;
 
   const elegir = (o) => { alCambiar({ lugar: o.valor, referencia }); setConsulta(''); setAbierto(false); };
@@ -80,17 +80,17 @@ export default function ZonaQuito({ zonas, lugar, referencia, alCambiar, errorAp
               aria-activedescendant={abierto && sugerencias[activo] ? `${id}-op-${activo}` : undefined}
               value={consulta} onChange={(e) => { setConsulta(e.target.value); setAbierto(true); setActivo(0); }}
               onKeyDown={teclas} onBlur={() => setTimeout(() => setAbierto(false), 150)} onFocus={() => setAbierto(true)} />
+            {abierto && sugerencias.length > 0 && (
+              <ul id={`${id}-lista`} role="listbox" className="zona-sugerencias">
+                {sugerencias.map((o, i) => (
+                  <li key={o.valor} id={`${id}-op-${i}`} role="option" aria-selected={i === activo}
+                    onMouseDown={(e) => e.preventDefault()} onClick={() => elegir(o)} onMouseEnter={() => setActivo(i)}>
+                    <strong>{o.barrio || o.parroquia}</strong><small>{o.barrio ? `${o.parroquia} · ${o.zona}` : o.zona}</small>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
-        )}
-        {!lugar && abierto && sugerencias.length > 0 && (
-          <ul id={`${id}-lista`} role="listbox" className="zona-sugerencias">
-            {sugerencias.map((o, i) => (
-              <li key={o.valor} id={`${id}-op-${i}`} role="option" aria-selected={i === activo}
-                onMouseDown={(e) => e.preventDefault()} onClick={() => elegir(o)} onMouseEnter={() => setActivo(i)}>
-                <strong>{o.barrio || o.parroquia}</strong><small>{o.barrio ? `${o.parroquia} · ${o.zona}` : o.zona}</small>
-              </li>
-            ))}
-          </ul>
         )}
         {!lugar && sinCoincidencias && <small role="status">Sin resultados. Busca por parroquia.</small>}
         {!lugar && !consulta && <small>Busca y selecciona tu sector.</small>}
@@ -98,13 +98,13 @@ export default function ZonaQuito({ zonas, lugar, referencia, alCambiar, errorAp
       </div>
       <div className="campo">
         <label htmlFor={`${id}-ref`}>Referencia (opcional)</label>
-        <input id={`${id}-ref`} maxLength={60} placeholder="Calle o punto conocido, ej.: Av. Amazonas y Naciones Unidas" value={referencia}
+        <input id={`${id}-ref`} maxLength={MAX_REFERENCIA} placeholder="Ej. Av. 12 de Octubre #123" value={referencia}
           aria-invalid={errRef ? true : undefined} aria-describedby={errRef ? `${id}-ref-er` : undefined}
-          onChange={(e) => alCambiar({ lugar, referencia: e.target.value })} />
-        {errRef && <small id={`${id}-ref-er`} className="msg-error">{errRef}</small>}
+          onChange={(e) => alCambiar({ lugar, referencia: filtrarReferencia(e.target.value) })} />
+        {errRef && <small id={`${id}-ref-er`} className="msg-error">Escribe una calle o un punto de referencia.</small>}
       </div>
     </div>
   );
 }
 
-export const zonaValida = (lugar, referencia) => !!lugar && !siEscrito(referencia, textoLibre, { maximo: 60 });
+export const zonaValida = (lugar, referencia) => !!lugar && !siEscrito(referencia, textoLibre, { maximo: MAX_REFERENCIA });

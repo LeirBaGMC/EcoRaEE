@@ -108,11 +108,10 @@ button:disabled, select:disabled, input:disabled { cursor: not-allowed; }
 .buscador input:focus, .campo .buscador input:focus { outline: none; border-color: var(--eco-verde); box-shadow: 0 0 0 3px rgba(22,160,107,.16); }
 /* Buscador de sectores de Quito (zona referencial) */
 .zona-quito { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0 1rem; margin: .5rem 0; }
-.zona-quito .campo { position: relative; }
-.zona-sugerencias { position: absolute; z-index: 20; left: 0; right: 0; margin: .25rem 0 0; padding: .3rem; list-style: none; background: #fff; border: 1px solid rgba(15,92,63,.22); border-radius: .8rem; box-shadow: 0 10px 30px rgba(15,40,30,.12); max-height: 18rem; overflow-y: auto; }
-.zona-sugerencias li { display: flex; justify-content: space-between; gap: .75rem; padding: .5rem .65rem; border-radius: .55rem; cursor: pointer; }
+.zona-sugerencias { position: absolute; z-index: 20; top: 100%; left: 0; right: 0; margin: .25rem 0 0; padding: .3rem; list-style: none; background: #fff; border: 1px solid rgba(15,92,63,.22); border-radius: .8rem; box-shadow: 0 10px 30px rgba(15,40,30,.12); max-height: 18rem; overflow-y: auto; }
+.zona-sugerencias li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem; padding: .5rem .65rem; border-radius: .55rem; cursor: pointer; }
 .zona-sugerencias li[aria-selected="true"] { background: var(--verde-claro); }
-.zona-sugerencias small { color: var(--tinta-2); white-space: nowrap; }
+.zona-sugerencias small { color: var(--tinta-2); }
 .zona-elegida { display: flex; align-items: center; gap: .5rem; min-height: 2.5rem; padding: .35rem .45rem .35rem .75rem; border: 1px solid var(--verde); border-radius: .8rem; background: var(--verde-claro); color: var(--verde-osc); font-weight: 600; }
 .zona-elegida span { flex: 1; }
 
