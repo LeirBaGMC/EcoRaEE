@@ -1,4 +1,4 @@
-# Eventos (ADR-04): SNS -> SQS con DLQ. El outbox y el worker aun no estan implementados en el backend.
+# Eventos (ADR-04): SNS -> SQS con DLQ. El worker (backend/app/worker.py) publica el outbox en SNS y consume la cola.
 
 resource "aws_sns_topic" "eventos" {
   name              = "${local.nombre}-eventos"

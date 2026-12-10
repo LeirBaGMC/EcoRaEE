@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { ChevronRight, Search } from 'lucide-react';
-import { errorCampo, normalizar } from '../lib/hooks.js';
+import { errorCampo, normalizar, useDebounce } from '../lib/hooks.js';
 import { texto } from '../lib/format.js';
 import { conTildes } from '../lib/acentos.js';
 import './auditoria.css';
@@ -89,11 +89,12 @@ export function Area({ label, ayuda, error, errorApi, requerido, ...r }) {
 export function Select({ label, ayuda, error, errorApi, requerido, opciones = [], vacio = 'Selecciona...', buscable, ordenar, ...r }) {
   const id = useId();
   const [busqueda, setBusqueda] = useState('');
+  const busquedaEstable = useDebounce(busqueda, 200);
   const e = error || errorCampo(errorApi, r.name);
   const entidades = opciones.length > 0 && opciones.every((o) => /^\d+$/.test(String(o.valor)));
   const permiteBuscar = buscable ?? (entidades && opciones.length > 8);
   const lista = (ordenar ?? entidades) ? [...opciones].sort((a, b) => String(a.texto).localeCompare(String(b.texto), 'es', { numeric: true, sensitivity: 'base' }) || String(a.valor).localeCompare(String(b.valor), 'es', { numeric: true })) : opciones;
-  const visibles = permiteBuscar && busqueda.trim() ? lista.filter((o) => normalizar(o.texto).includes(normalizar(busqueda.trim()))) : lista;
+  const visibles = permiteBuscar && busquedaEstable.trim() ? lista.filter((o) => normalizar(o.texto).includes(normalizar(busquedaEstable.trim()))) : lista;
   const seleccion = lista.find((o) => String(o.valor) === String(r.value));
   const fueraFiltro = seleccion && !visibles.some((o) => String(o.valor) === String(seleccion.valor));
   return (
@@ -104,7 +105,7 @@ export function Select({ label, ayuda, error, errorApi, requerido, opciones = []
         {fueraFiltro && <optgroup label="Selección actual"><option value={seleccion.valor}>{seleccion.texto}</option></optgroup>}
         {visibles.map((o) => <option key={o.valor} value={o.valor}>{o.texto}</option>)}
       </select>
-      {permiteBuscar && busqueda && <small role="status">{visibles.length} coincidencia(s).{fueraFiltro ? ' Se conserva la selección actual.' : ''}</small>}
+      {permiteBuscar && busquedaEstable && <small role="status">{visibles.length} coincidencia(s).{fueraFiltro ? ' Se conserva la selección actual.' : ''}</small>}
     </Envoltura>
   );
 }

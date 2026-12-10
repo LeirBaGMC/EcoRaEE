@@ -7,6 +7,7 @@ import { MODELOS_POR_CATEGORIA } from '../lib/modelosDispositivo.js';
 import { fecha, fechaHora, num, texto } from '../lib/format.js';
 import { ir } from '../lib/router.jsx';
 import { tiene, R_ } from '../lib/permisos.js';
+import * as V from '../lib/validar.js';
 import { Alerta, Area, Boton, Carga, Datos, ErrorApi, Estado, Input, Paginacion, Pagina, Select, Seccion, Tabla } from '../components/ui.jsx';
 
 export const ESTADOS_DISPOSITIVO = ['REGISTRADO', 'EN_RECOLECCION', 'RECIBIDO', 'EVALUADO', 'EN_TRANSITO', 'EN_TRATAMIENTO', 'REACONDICIONADO', 'ASIGNADO', 'CERRADO'];
@@ -121,9 +122,10 @@ function Evaluar({ id, alTerminar }) {
   const cat = useCatalogos();
   const f = useForm({ condicion_constatada: 'ENCIENDE', diagnostico: '', id_clasificacion: '' });
   const acc = useAccion((b) => Api.evaluar(id, b));
+  const errDiag = V.siEscrito(f.v.diagnostico, V.textoLibre, { minimo: 5, maximo: 2000 });
   const enviar = async (e) => {
     e.preventDefault();
-    const r = await acc.ejecutar({ condicion_constatada: f.v.condicion_constatada, diagnostico: f.v.diagnostico.trim(), id_clasificacion: Number(f.v.id_clasificacion) });
+    const r = await acc.ejecutar({ condicion_constatada: f.v.condicion_constatada, diagnostico: V.limpiar(f.v.diagnostico), id_clasificacion: Number(f.v.id_clasificacion) });
     if (r) { f.reiniciar(); alTerminar(); }
   };
   return (
@@ -134,10 +136,10 @@ function Evaluar({ id, alTerminar }) {
             <Select label="Condición constatada" requerido opciones={CONDICIONES} {...f.enlazar('condicion_constatada')} errorApi={acc.error} />
             <Select label="Clasificación técnica" requerido opciones={c.clasificaciones.map((x) => ({ valor: x.id_clasificacion, texto: `${texto(x.nombre_clasificacion)}${x.permite_asignacion ? '' : ' (no se asigna a beneficiarios)'}` }))} {...f.enlazar('id_clasificacion')} errorApi={acc.error} />
           </div>
-          <Area label="Diagnostico" requerido {...f.enlazar('diagnostico')} errorApi={acc.error} />
+          <Area label="Diagnóstico" requerido maxLength={2000} ayuda="Describe lo que encontraste, por ejemplo: pantalla rota, batería hinchada." error={errDiag} {...f.enlazar('diagnostico')} errorApi={acc.error} />
           <ErrorApi error={acc.error} ayuda={{ 409: 'Si hay un movimiento programado o autorizado, anulalo primero desde Movimientos.' }} />
           {acc.ok && !acc.error && <Alerta tipo="exito">Evaluacion {acc.ok.nro_evaluacion} guardada. Clasificacion {texto(acc.ok.clasificacion)}, estado {texto(acc.ok.estado_actual)}.</Alerta>}
-          <Boton type="submit" enviando={acc.enviando} disabled={!f.v.id_clasificacion || !f.v.diagnostico.trim()}>Guardar evaluación</Boton>
+          <Boton type="submit" enviando={acc.enviando} disabled={!f.v.id_clasificacion || !f.v.diagnostico.trim() || !!errDiag}>Guardar evaluación</Boton>
         </form>
       )}</Carga>
     </Seccion>

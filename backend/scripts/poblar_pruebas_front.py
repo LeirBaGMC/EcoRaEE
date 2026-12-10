@@ -73,7 +73,7 @@ def main():
                 'capacidad_por_periodo':cap,'unidad_capacidad':'UND'})['id_conexion'])
         def evidencia(key,tipo,**destino):
             contenido=pdf(key.replace('_',' '))
-            ev=step('evidencia_'+key,'/evidencias','op',data={'tipo_evidencia':tipo,'descripcion':'PRUEBA FRONT - '+key,**{k:str(v) for k,v in destino.items()}},
+            ev=step('evidencia_'+key,'/evidencias','op',data={'tipo_evidencia':tipo,'descripcion':'PRUEBA FRONT - '+key.replace('_',' '),**{k:str(v) for k,v in destino.items()}},
                 files={'archivo':(key+'.pdf',contenido,'application/pdf')})
             assert req('GET',f"/evidencias/{ev['id_evidencia']}/archivo",params={'proposito':'AUDITORIA'}).content==contenido
             assert any(e['id_evidencia']==ev['id_evidencia'] for e in req('GET','/evidencias',params={'proposito':'AUDITORIA',**destino}).json())
@@ -81,16 +81,16 @@ def main():
                'mov_transito_sin_guia','mov_transito_con_guia','mov_cerrado','tratamiento_curso','tratamiento_cerrado','asignacion_pendiente']
         for caso in casos:
             did=step('disp_'+caso,'/dispositivos','gen',{'tipo_registro':'INDIVIDUAL','id_categoria':categoria,'condicion_declarada':'ENCIENDE',
-                'marca':'PRUEBA FRONT','modelo':caso,'numero_serie':'PRUEBA-UI-'+caso})['id_dispositivo']
+                'marca':'PRUEBA FRONT','modelo':caso.replace('_',' '),'numero_serie':'PRUEBA-UI-'+caso})['id_dispositivo']
             if caso.startswith('registrado'): continue
             lote=step('lote_'+caso,'/lotes','gen',{'ids_dispositivos':[did]})['id_lote']
-            sol=step('sol_'+caso,'/solicitudes','gen',{'id_lote':lote,'modalidad':'RECOLECCION' if caso=='solicitud_pendiente' else 'ENTREGA_DIRECTA','zona_referencial':'Prueba frontend - Quito'})['id_solicitud']
+            sol=step('sol_'+caso,'/solicitudes','gen',{'id_lote':lote,'modalidad':'RECOLECCION' if caso=='solicitud_pendiente' else 'ENTREGA_DIRECTA','zona_referencial':'Iñaquito (Quito Norte) · Prueba frontend'})['id_solicitud']
             if caso=='solicitud_pendiente': continue
             rec=step('rec_'+caso,'/recepciones','op',{'id_solicitud':sol,'id_centro':centros[0],'peso_recibido_kg':'2.5','unidades_recibidas':1,'conforme':True})['id_recepcion']
             if caso=='recibido':
                 evidencia('acta_recepcion','ACTA_RECEPCION',id_recepcion=rec); continue
             clasif='REPARABLE' if caso in ('reparable','tratamiento_curso') else 'RECICLABLE' if caso=='tratamiento_cerrado' else 'REUTILIZABLE'
-            ev=step('eval_'+caso,f'/dispositivos/{did}/evaluaciones','tec',{'condicion_constatada':'ENCIENDE','diagnostico':'Prueba frontend - '+caso,'id_clasificacion':clases[clasif]})
+            ev=step('eval_'+caso,f'/dispositivos/{did}/evaluaciones','tec',{'condicion_constatada':'ENCIENDE','diagnostico':'Prueba frontend - '+caso.replace('_',' '),'id_clasificacion':clases[clasif]})
             if caso=='evaluado': evidencia('informe_evaluacion','INFORME_EVALUACION',id_dispositivo_evaluacion=did,nro_evaluacion=ev['nro_evaluacion'])
             if caso.startswith('mov_'):
                 mid=step(caso,'/movimientos','coo',{'id_conexion':conexiones[0],'tipo_movimiento':'TRANSFERENCIA','fecha_despacho':hoy,'dispositivos':[{'id_dispositivo':did,'peso_despachado_kg':'2.5'}]})['id_movimiento']

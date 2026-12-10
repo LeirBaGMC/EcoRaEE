@@ -14,7 +14,7 @@ EcoRAEE Cloud: trazabilidad de residuos de aparatos electricos y electronicos. F
 - Cambios pequenos, con prueba. Mantener la app funcionando.
 
 ## Comandos
-- Backend: `cd backend && pip install -r requirements.txt && python -m pytest tests -q` (186 pruebas)
+- Backend: `cd backend && pip install -r requirements.txt && python -m pytest tests -q` (195 pruebas)
 - Frontend: `cd frontend && npm ci && npm test && npm run build`
 - Servicio local (ejemplo): `uvicorn app.servicios.operaciones:app --port 8002`
 - Imagenes (un Dockerfile por microservicio): `cd backend && docker build -f microservicios/identidad/Dockerfile -t ecoraee-identidad .`

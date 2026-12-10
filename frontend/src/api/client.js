@@ -41,7 +41,7 @@ function leerDetalle(cuerpo, status) {
   if (Array.isArray(d)) {
     const campos = d.map((e) => ({
       campo: Array.isArray(e.loc) ? e.loc.filter((x) => x !== 'body' && x !== 'query').join('.') : '',
-      mensaje: e.msg || 'Valor no valido',
+      mensaje: String(e.msg || 'Valor no valido').replace(/^Value error, /, ''),
     }));
     return { mensaje: 'Revisa los campos marcados.', campos };
   }

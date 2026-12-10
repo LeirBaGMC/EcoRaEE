@@ -3,6 +3,7 @@ from typing import List, Literal, Optional
 from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile
 
 from ..config import load_settings
+from ..domain import texto as tx
 from ..domain.errors import ReglaNegocioError
 from ..domain.permisos import PERMISOS, exigir_permiso
 from ..db import transaccion
@@ -34,6 +35,10 @@ def subir(tipo_evidencia: Literal["FOTO_REGISTRO", "ACTA_RECEPCION", "INFORME_EV
           nro_evaluacion: Optional[int] = Form(None), id_movimiento: Optional[int] = Form(None),
           id_cierre: Optional[int] = Form(None), actor: Actor = Depends(get_current_actor)):
     """Indica EXACTAMENTE una entidad a respaldar. Solo PDF, JPG o PNG. El nombre del archivo no se usa."""
+    try:
+        descripcion = tx.texto_libre(descripcion, minimo=3, maximo=255, opcional=True)
+    except ValueError as e:
+        raise ReglaNegocioError(f"Descripción: {e}") from e
     maximo = load_settings().evidence_max_bytes
     contenido = archivo.file.read(maximo + 1)                   # nunca se lee mas del limite
     if len(contenido) > maximo:

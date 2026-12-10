@@ -1,10 +1,11 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FileText } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { Evidencias as Api } from '../api/endpoints.js';
-import { useAccion, useAsync, useForm } from '../lib/hooks.js';
+import { useAccion, useAsync, useDebounce, useForm } from '../lib/hooks.js';
 import { fechaHora, texto } from '../lib/format.js';
 import { R_, tiene } from '../lib/permisos.js';
+import * as V from '../lib/validar.js';
 import { Alerta, Boton, ErrorApi, Input, Pagina, Select, Seccion, Tabla } from '../components/ui.jsx';
 
 export const TIPOS_EVIDENCIA = ['FOTO_REGISTRO', 'ACTA_RECEPCION', 'INFORME_EVALUACION', 'GUIA_TRASLADO', 'CERTIFICADO_TRATAMIENTO', 'ACTA_ENTREGA'];
@@ -19,15 +20,17 @@ export function SubirEvidencia({ destino, tipos = TIPOS_EVIDENCIA, tipoInicial, 
   const [errorLocal, setErrorLocal] = useState('');
   const acc = useAccion(async (fd) => { setProgreso(0); try { return await Api.subir(fd, setProgreso); } finally { setProgreso(null); } });
 
+  const errDesc = V.textoLibre(f.v.descripcion, { maximo: 255, opcional: true });
   const enviar = async (e) => {
     e.preventDefault();
     const arch = archivoRef.current?.files?.[0];
     if (!arch) { setErrorLocal('Elige un archivo PDF, JPG o PNG.'); return; }
     if (arch.size > MAX_MB * 1024 * 1024) { setErrorLocal(`El archivo pesa mas de ${MAX_MB} MB.`); return; }
+    if (errDesc) return;
     setErrorLocal('');
     const fd = new FormData();
     fd.append('tipo_evidencia', f.v.tipo_evidencia);
-    if (f.v.descripcion.trim()) fd.append('descripcion', f.v.descripcion.trim());
+    if (V.limpiar(f.v.descripcion)) fd.append('descripcion', V.limpiar(f.v.descripcion));
     Object.entries(destino).forEach(([k, v]) => fd.append(k, String(v)));
     fd.append('archivo', arch);
     const r = await acc.ejecutar(fd);
@@ -42,12 +45,12 @@ export function SubirEvidencia({ destino, tipos = TIPOS_EVIDENCIA, tipoInicial, 
           <input id="archivo-ev" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" ref={archivoRef} aria-invalid={errorLocal ? true : undefined} aria-describedby={errorLocal ? 'archivo-ev-er' : undefined} />
           {errorLocal && <small id="archivo-ev-er" className="msg-error">{errorLocal}</small>}
         </div>
-        <Input label="Descripción (opcional)" {...f.enlazar('descripcion')} errorApi={acc.error} />
+        <Input label="Descripción (opcional)" maxLength={255} error={errDesc} {...f.enlazar('descripcion')} errorApi={acc.error} />
       </div>
       {progreso !== null && <p><label htmlFor="prog-ev">Subiendo {progreso}%</label> <progress id="prog-ev" className="progreso" value={progreso} max="100" /></p>}
       <ErrorApi error={acc.error} ayuda={{ 422: 'Revisa que el archivo sea realmente PDF, JPG o PNG y que el tipo corresponda a lo que respalda.', 0: 'La carga no termino: reintenta.' }} />
       {acc.ok && !acc.error && <Alerta tipo="exito">Evidencia #{acc.ok.id_evidencia} guardada ({texto(acc.ok.tipo_evidencia)}).</Alerta>}
-      <Boton type="submit" enviando={acc.enviando}>Subir evidencia</Boton>
+      <Boton type="submit" enviando={acc.enviando} disabled={!!errDesc}>Subir evidencia</Boton>
     </form>
   );
 }
@@ -96,6 +99,9 @@ function SelectorRegistro({ tipo, valor, alElegir }) {
   const [textoBusqueda, escribir] = useState('');
   const [busqueda, buscar] = useState('');
   const [pagina, cambiarPagina] = useState(1);
+  // Busca sola 400 ms después de la última tecla: no se hace una consulta a la API por cada letra.
+  const textoEstable = useDebounce(textoBusqueda, 400);
+  useEffect(() => { cambiarPagina(1); buscar(textoEstable.trim()); }, [textoEstable]);
   const consulta = useAsync(() => Api.registros(tipo, busqueda, pagina), [tipo, busqueda, pagina]);
   const filas = consulta.cargando ? [] : consulta.data?.items || [];
   const clave = ({ id, numero }) => numero ? `${id}:${numero}` : String(id);

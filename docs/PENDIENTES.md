@@ -18,7 +18,7 @@ Leyenda: ❌ falta (obligatorio) · ⚠️ atención (cumple, pero tiene un punt
 
 | # | Qué | Para | Quién | Detalle |
 |---|---|---|---|---|
-| 1 | **Diagrama en Lucidchart con íconos oficiales de AWS** | Video y defensa (Parte 1) | Claude lo arma, el equipo revisa | Basado en `docs/arquitectura/arquitectura-final.md`: CloudFront → S3 / ALB → ECS (4 servicios) → RDS, S3 evidencias, SNS → SQS + DLQ, Secrets Manager, ECR, CloudWatch, IAM, VPC con 2 zonas, GitHub Actions con OIDC |
+| 1 | **Diagrama en Lucidchart con íconos oficiales de AWS** (✅ creado el 10 dic, falta revisión del equipo: <https://lucid.app/lucidchart/808ef32b-b18d-45e8-833f-5dc1471e38ce/edit>) | Video y defensa (Parte 1) | Claude lo arma, el equipo revisa | Basado en `docs/arquitectura/arquitectura-final.md`: CloudFront → S3 / ALB → ECS (4 servicios) → RDS, S3 evidencias, SNS → SQS + DLQ, Secrets Manager, ECR, CloudWatch, IAM, VPC con 2 zonas, GitHub Actions con OIDC |
 | 2 | **Guion del video** (máximo 10 min, los 3 integrantes) | Video | Claude lo escribe | Debe cubrir: app funcionando, arquitectura, microservicios, integración, seguridad y monitoreo, y el aporte de cada integrante |
 | 3 | **Grabar y subir el video** (MP4) | Video, 13 dic 23:59 | Equipo | La app debe estar encendida al grabar |
 | 4 | **Capturas de la consola de AWS** | Entregables | Equipo | ECS (4 servicios), ECR (4 repos), RDS, S3, CloudFront, CloudWatch (dashboard y alarmas), IAM, SNS/SQS, GitHub Actions |
@@ -39,6 +39,7 @@ Leyenda: ❌ falta (obligatorio) · ⚠️ atención (cumple, pero tiene un punt
 | 7 | **Commits locales sin subir** | Entregables | GitHub no tiene la corrección OIDC, la prueba D-01 ni los pendientes | `git push origin feature/microservicios-aws`, después un PR y la fusión a `main` |
 | 8 | **Acceso a consola de los 3 usuarios IAM** | 4 | Para mostrar "permitido y denegado" en vivo con cada integrante | Un administrador activa el acceso a consola de cada usuario. Cada uno define su contraseña y MFA |
 | 9 | **Remoto de git con el nombre anterior** | — | GitHub avisa "This repository moved" en cada push | `git remote set-url origin https://github.com/LeirBaGMC/EcoRaEE.git` |
+| 10 | **Hallazgos de la auditoría de flujo (10 dic)** | 4 | Sesión que vence sin aviso, hora de Auditoría en UTC, valores deformados en Auditoría, sin confirmación al crear en administración | Detalle y estado en [CONTINUIDAD_AUDITORIA.md](CONTINUIDAD_AUDITORIA.md). Ya corregidos: lupa del buscador y validación de texto con zona de Quito (falta desplegar) |
 
 ## 3. Mejoras opcionales (💡)
 

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { Admin, Dispositivos, Movimientos as Api } from '../api/endpoints.js';
-import { normalizar, traerTodo, useAccion, useAsync, useForm } from '../lib/hooks.js';
+import { normalizar, traerTodo, useAccion, useAsync, useDebounce, useForm } from '../lib/hooks.js';
 import { fecha, fechaHora, hoyISO, num, texto, uuid } from '../lib/format.js';
 import { R_, tiene } from '../lib/permisos.js';
 import { Alerta, Boton, Buscador, Carga, Casilla, Datos, ErrorApi, Estado, Input, Paginacion, Pagina, Select, Seccion, Tabla } from '../components/ui.jsx';
@@ -45,6 +45,7 @@ export function MovimientoNuevo() {
   const [elegidos, setElegidos] = useState({}); // id -> peso opcional
   const [hecho, setHecho] = useState(null);
   const [busqueda, setBusqueda] = useState('');
+  const busquedaEstable = useDebounce(busqueda);
   const clave = useRef({ huella: '', key: '' });
   const acc = useAccion((b, k) => Api.programar(b, k));
 
@@ -75,7 +76,7 @@ export function MovimientoNuevo() {
         const con = b.con.find((c) => String(c.id_conexion) === String(f.v.id_conexion));
         const nombre = (id) => b.cen.find((c) => c.id_centro === id)?.nombre || `Centro ${id}`;
         const enOrigen = con ? b.disp.filter((d) => d.id_centro === con.id_centro_origen).sort((a, c) => a.codigo_trazabilidad.localeCompare(c.codigo_trazabilidad, 'es')) : [];
-        const visibles = enOrigen.filter((d) => normalizar(`${d.codigo_trazabilidad} ${d.marca || ''} ${d.modelo || ''}`).includes(normalizar(busqueda.trim())));
+        const visibles = enOrigen.filter((d) => normalizar(`${d.codigo_trazabilidad} ${d.marca || ''} ${d.modelo || ''}`).includes(normalizar(busquedaEstable.trim())));
         const unidades = enOrigen.filter((d) => d.id_dispositivo in elegidos).reduce((n, d) => n + (d.tipo_registro === 'GRANEL' ? Number(d.cantidad_unidades || 0) : 1), 0);
         return (
           <form onSubmit={(e) => enviar(e, con)} noValidate>

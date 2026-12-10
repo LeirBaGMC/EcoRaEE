@@ -4,6 +4,7 @@ import { Admin, Ciclo, Dispositivos } from '../api/endpoints.js';
 import { traerTodo, useAccion, useAsync, useForm } from '../lib/hooks.js';
 import { fecha, fechaHora, hoyISO, texto } from '../lib/format.js';
 import { R_, puedeVer, tiene } from '../lib/permisos.js';
+import * as V from '../lib/validar.js';
 import { Alerta, Boton, Carga, Datos, ErrorApi, Estado, Input, Paginacion, Pagina, Select, Seccion, Tabla } from '../components/ui.jsx';
 
 const TRATAMIENTOS = [['REACONDICIONAMIENTO', 'Reacondicionamiento (equipos reutilizables o reparables)'], ['RECICLAJE', 'Reciclaje (reciclables o no recuperables)'], ['DISPOSICION_CONTROLADA', 'Disposición controlada (solo no recuperables)']].map(([valor, t]) => ({ valor, texto: t }));
@@ -93,10 +94,11 @@ function NuevaAsignacion({ alCrear }) {
     return { d: d.filter((x) => x.permite_asignacion == null || x.permite_asignacion === true), o };
   }, []);
   const f = useForm({ id_dispositivo: '', id_organizacion_beneficiaria: '', finalidad: '' });
+  const errFin = V.siEscrito(f.v.finalidad, V.textoLibre, { minimo: 5, maximo: 255 });
   const acc = useAccion(Ciclo.crearAsignacion);
   const enviar = async (e) => {
     e.preventDefault();
-    const r = await acc.ejecutar({ id_dispositivo: Number(f.v.id_dispositivo), id_organizacion_beneficiaria: Number(f.v.id_organizacion_beneficiaria), finalidad: f.v.finalidad.trim() });
+    const r = await acc.ejecutar({ id_dispositivo: Number(f.v.id_dispositivo), id_organizacion_beneficiaria: Number(f.v.id_organizacion_beneficiaria), finalidad: V.limpiar(f.v.finalidad) });
     if (r) { f.reiniciar(); base.recargar(); alCrear(); }
   };
   return (
@@ -106,12 +108,12 @@ function NuevaAsignacion({ alCrear }) {
           <div className="form-rejilla">
             <Select label="Dispositivo" requerido opciones={b.d.map((x) => ({ valor: x.id_dispositivo, texto: `${equipo(x)} - ${texto(x.estado_actual)}${x.nombre_clasificacion ? ` · ${texto(x.nombre_clasificacion)}` : ''}` }))} {...f.enlazar('id_dispositivo')} errorApi={acc.error} />
             <Select label="Entidad beneficiaria" requerido buscable opciones={b.o.map((x) => ({ valor: x.id_organizacion, texto: `${x.nombre} · RUC ${x.ruc || 'sin dato'} · #${x.id_organizacion}` }))} {...f.enlazar('id_organizacion_beneficiaria')} errorApi={acc.error} />
-            <Input label="Finalidad" requerido {...f.enlazar('finalidad')} errorApi={acc.error} />
+            <Input label="Finalidad" requerido maxLength={255} ayuda="Para qué se usará, por ejemplo: aula de informática." error={errFin} {...f.enlazar('finalidad')} errorApi={acc.error} />
           </div>
           <ErrorApi error={acc.error} ayuda={{ 422: 'Revisa la clasificación del equipo y su estado.', 409: 'Este dispositivo ya tiene una asignación.' }} />
           {acc.ok && !acc.error && <Alerta tipo="exito">Asignacion #{acc.ok.id_asignacion} creada. Falta que la entidad confirme la entrega.</Alerta>}
           {(!f.v.id_dispositivo || !f.v.id_organizacion_beneficiaria || !f.v.finalidad.trim()) && <p className="nota">Selecciona un dispositivo, la entidad destinataria y escribe la finalidad para crear la asignación.</p>}
-          <Boton type="submit" enviando={acc.enviando} disabled={!f.v.id_dispositivo || !f.v.id_organizacion_beneficiaria || !f.v.finalidad.trim()}>Crear asignación</Boton>
+          <Boton type="submit" enviando={acc.enviando} disabled={!f.v.id_dispositivo || !f.v.id_organizacion_beneficiaria || !f.v.finalidad.trim() || !!errFin}>Crear asignación</Boton>
         </form>
       )}</Carga>
     </Seccion>
