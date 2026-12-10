@@ -72,3 +72,9 @@ Hecho y verificado (ver actualizaciones abajo): imagenes por microservicio, Terr
 - 6 alarmas: 5 en OK; `ecoraee-demo-dlq-con-mensajes` en ALARM por 1 mensaje en la DLQ (mensaje invalido de la prueba EV-06, esperado).
 - Logs Insights 24 h (filtro error/exception/5xx): worker-eventos 5 lineas, evidencias 1, correspondientes a las pruebas de fallo.
 - CPU por servicio 24 h: promedio 1-2 %, maximo 67-68 % durante arranques/despliegues. Capacidad sobrada; Auto Scaling al 60 % (1 a 2 tareas).
+
+## Actualizacion 10 dic: auditoria de flujo y validaciones
+- Verificado: datos PRUEBA-FLUJO creados en produccion (4 organizaciones, 3 centros, 2 conexiones, 6 usuarios de un rol) y 3 dispositivos registrados por el generador. Detalle en docs/CONTINUIDAD_AUDITORIA.md.
+- Implementado y probado en local (backend 195 pruebas, frontend 50, build OK), sin desplegar: validacion estricta de texto en front y back, zona referencial con las 65 parroquias del DMQ, debounce en buscadores.
+- Diagrama Lucidchart de dos paginas creado (desplegada y futura); falta revision del equipo.
+- Pendiente: desplegar backend y frontend juntos, continuar el flujo desde la solicitud de recoleccion y resolver los hallazgos abiertos (sesion, hora y legibilidad de Auditoria, confirmaciones).

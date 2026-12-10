@@ -146,6 +146,7 @@ test('centros de escenario se ordenan, se buscan y ofrecen campos etiquetados pa
     const etiquetas = vista.root.findAllByType('label').map((l) => l.children.join(''));
     assert.ok(etiquetas.indexOf('AMB - Ambato') < etiquetas.indexOf('ZAM - Zamora'));
     await act(async () => { vista.root.findAllByType('input').find((i) => i.props.type === 'search').props.onChange({ target: { value: 'AMB' } }); });
+    await act(async () => new Promise((r) => setTimeout(r, 350))); // el filtro usa debounce
     assert.equal(vista.root.findAllByType('input').filter((i) => i.props.type === 'checkbox').length, 1);
     await act(async () => { vista.root.findAllByType('input').find((i) => i.props.type === 'checkbox').props.onChange(); });
     const papel = vista.root.findAllByType('select').find((s) => s.props.value === 'INTERMEDIO');

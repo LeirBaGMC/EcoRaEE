@@ -1,6 +1,6 @@
 # EcoRAEE Cloud — contexto y continuidad de la auditoría
 
-Actualizado el **9 de diciembre de 2026**. Este documento reúne el avance de la auditoría desde la aplicación web. Para el contexto general, consultar [CONTEXTO.md](../CONTEXTO.md). Para el enunciado y las fechas, consultar [Rúbrica y entregas](../mds/RUBRICA_Y_ENTREGAS.md).
+Actualizado el **10 de diciembre de 2026**. Este documento reúne el avance de la auditoría desde la aplicación web. Para el contexto general, consultar [CONTEXTO.md](../CONTEXTO.md). Para el enunciado y las fechas, consultar [Rúbrica y entregas](../mds/RUBRICA_Y_ENTREGAS.md).
 
 ## Contexto del proyecto
 
@@ -26,6 +26,49 @@ La arquitectura anterior con EC2 y RDS Multi-AZ pertenece a otra propuesta. Para
 
 **Alcance de marca, modelo y UUID.** El catálogo inicial vive en el frontend y permite continuar sin marca o modelo si el usuario no los conoce. No reemplaza el catálogo SQL propuesto en [Decisiones de arquitectura](../mds/DECISIONES_ARQUITECTURA.md). El UUID se guarda en el campo de serie de los nuevos registros individuales de esta pantalla. No se agregó una columna `uuid_publico`, no se reescribieron series existentes y no se detecta por serie física que dos formularios nuevos correspondan al mismo equipo. Los registros a granel siguen usando peso y cantidad.
 
+## Auditoría de flujo completo (10 dic, en curso)
+
+Se simula el uso real con datos marcados como **PRUEBA-FLUJO**. Claude crea los usuarios y da soporte; la persona del equipo recorre el flujo con cada rol. Las contraseñas las escribe el equipo y no se guardan en ningún archivo.
+
+**Datos creados en producción (todos responden 201):**
+
+| Tipo | Registros |
+|---|---|
+| Organizaciones | #8 Fundación ReCircuito (operador y coordinador), #9 Empresa Generadora, #10 Taller Reacondicionador (reacondicionador y reciclador), #11 Escuela Beneficiaria |
+| Centros | 15 PF-REC Centro de Acopio Norte (recolección), 16 PF-REA Taller Sur (reacondicionamiento), 17 PF-SED Sede Escuela (sede beneficiaria) |
+| Conexiones | #14 PF-REC → PF-REA (20 UND), #15 PF-REA → PF-SED (10 UND) |
+| Usuarios (`@prueba.local`) | `pf.generador` (org 9), `pf.coordinador`, `pf.operador` y `pf.tecnico` (org 8), `pf.taller` (org 10), `pf.escuela` (org 11) |
+
+Para borrarlos después de la defensa existe `backend/scripts/eliminar_demo_front.py`; revisar antes qué borra.
+
+**Avance del recorrido:**
+
+| Paso | Rol | Resultado |
+|---|---|---|
+| Registrar 3 dispositivos | Generador | Pasa. Mensaje "Dispositivo registrado" con código DSP-… y botones para ver o registrar otro. El código es para trazabilidad: no hay que pasárselo a nadie. |
+| Crear lote y solicitud | Generador | Bloqueado por el hallazgo 8. Se corrigió en código y falta desplegar para continuar. |
+| Programar y recolectar, recibir, evaluar, mover, tratar o entregar, cerrar | Coordinador, operador, técnico, taller, escuela | Pendiente |
+
+**Hallazgos:**
+
+| # | Hallazgo | Estado |
+|---|---|---|
+| 1 | La lupa tapaba el texto de los buscadores (`.campo input` pisaba el padding) | Corregido en `ee20ff8`, PR #11 fusionado |
+| 2 | Crear organización, centro o conexión no muestra mensaje de confirmación | Pendiente |
+| 3 | Al crear un usuario, una casilla de rol se desmarcó sola | Pendiente, no reproducido aún |
+| 4 | La sesión vence a los 60 min (`TOKEN_MINUTOS`) sin aviso, se pierde lo escrito y la pantalla sigue mostrando al usuario como conectado | Pendiente |
+| 5 | Auditoría muestra la hora 5 h adelantada: se guarda `datetime.now()` en UTC sin zona y el navegador la lee como hora de Ecuador | Pendiente |
+| 6 | Auditoría deforma valores (`pf.tecnico` → "Pf.técnico", `PF-SED` → "Pf-sed"), muestra el usuario como "#1" y los roles como "(varios datos)" | Pendiente |
+| 7 | Comentario desactualizado en `deploy/terraform/sns_sqs.tf` (decía que no había outbox ni worker) | Corregido |
+| 8 | La zona referencial aceptaba texto sin sentido como `asdddddddd`, y en general ningún campo de texto validaba contenido | Corregido: ver abajo |
+
+**Cambios por el hallazgo 8 (implementado y probado; falta desplegar y verificar en AWS):**
+- Validación estricta de texto con las mismas reglas en `frontend/src/lib/validar.js` y `backend/app/domain/texto.py`. Rechaza letras repetidas 3 veces, patrones repetidos, palabras sin vocales o con 5 consonantes seguidas y símbolos no permitidos. Formatos propios para código de centro, usuario, correo, ciudad y número de serie. Se aplica en centros, organizaciones, usuarios, diagnóstico, finalidad, escenario y descripción de evidencias. Solo afecta datos nuevos.
+- Zona referencial con buscador de las 65 parroquias del DMQ (`backend/app/domain/zonas.py`, servido en `GET /catalogos` como `zonas`), más una referencia opcional. El backend rechaza zonas fuera del catálogo. **Backend y frontend deben desplegarse juntos.**
+- Debounce (`useDebounce` y `debounce` en `frontend/src/lib/hooks.js`) en todos los buscadores; en Evidencias la búsqueda a la API se hace sola 400 ms después de escribir.
+- Pruebas: backend 195 (9 nuevas en `test_validacion_texto.py`), frontend 50 (`validar.test.js` nuevo). Compilación correcta.
+- Propuesto y no hecho: mapa de Quito (necesita una librería de mapas y un servicio de mosaicos externo; decisión del equipo).
+
 ## Auditoría guiada por usuario
 
 Probar con cuentas de un solo rol y seguir un mismo dispositivo sintético. Mantener la sesión de administrador en una ventana separada. Guardar solo identificadores de prueba y resultados, sin credenciales.
@@ -45,15 +88,17 @@ Registrar cada caso como **pasa**, **falla** o **pendiente**. Anotar rol, pasos,
 
 ### Antes del video
 
-- [ ] Abrir y fusionar el [PR de registro guiado](https://github.com/LeirBaGMC/EcoRaEE/compare/main...codex/registro-dispositivo-guiado?expand=1). Confirmar el resultado del workflow y la versión pública.
+- [x] Registro guiado fusionado (PR #9) y corrección de la lupa fusionada (PR #11).
+- [ ] Fusionar y desplegar las validaciones, la zona de Quito y el debounce. Verificar en CloudFront que la solicitud acepta solo sectores de la lista.
+- [ ] Continuar el flujo PRUEBA-FLUJO desde "crear lote y solicitud" con los roles siguientes y anotar resultados.
 - [ ] Completar la auditoría del Generador y comprobar carga y consulta de evidencias desde la interfaz con los roles correctos. Ensayar el flujo de trazabilidad con el mismo dispositivo.
-- [ ] Pasar el [diagrama editable](arquitectura/diagrama-final.mmd) a Lucidchart, con íconos AWS y el enlace de entrega.
+- [x] Diagrama en Lucidchart con íconos AWS, dos páginas (desplegada y futura): <https://lucid.app/lucidchart/808ef32b-b18d-45e8-833f-5dc1471e38ce/edit>. Las versiones anteriores están en la carpeta "Descartados EcoRAEE". Falta la revisión del equipo.
 - [ ] Capturar evidencia de los servicios activos, roles IAM, monitoreo y eventos. Ensayar con el [guion](defense/demo-script.md), grabar y subir el MP4.
 
 ### Antes de la defensa
 
 - [ ] Confirmar qué observaciones del docente requieren catálogo persistente de marca y modelo o una columna `uuid_publico`. La implementación actual cubre el flujo de registro de la web con datos seleccionables y una serie generada.
-- [ ] Revisar dos hallazgos de usabilidad aún abiertos: el selector de organizaciones muestra nombres repetidos y referencias internas, y Auditoría expone operaciones, números y huellas que dificultan identificar quién hizo qué.
+- [ ] Revisar los hallazgos abiertos: selector de organizaciones con nombres repetidos, Auditoría poco legible (hallazgos 5 y 6), sesión que vence sin aviso (4) y falta de confirmaciones en administración (2).
 - [ ] Completar la [rúbrica](rubric-traceability.md), [skills](skills-traceability.md), [costos](cost-analysis.md) y [recuperación](disaster-recovery.md) con evidencia real. Falta el gasto observado y medir recuperación de la base.
 - [ ] Revisar el mensaje de prueba de DLQ y el correo de alarmas según [Pendientes](PENDIENTES.md). La suscripción de alertas quedó pospuesta.
 - [ ] Ensayar y comprobar URL, login, flujo principal y servicios antes de exponer. Después de la defensa, acordar respaldos y la retirada de recursos con el equipo.

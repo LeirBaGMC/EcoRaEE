@@ -9,6 +9,7 @@ from ..db import transaccion
 from ..domain import usuarios as du
 from ..domain.errors import ConflictoError, NoEncontradoError, ReglaNegocioError
 from ..domain.permisos import exigir_permiso
+from ..domain.zonas import ZONAS
 from ..persistence import admin as repo
 from ..persistence import auditoria
 from ..persistence import red
@@ -207,6 +208,7 @@ def catalogos(actor: Actor) -> dict:
         c = repo.catalogos(s)
     c["tipos_actor"] = list(TIPOS_ACTOR)
     c["tipos_centro"] = list(TIPOS_CENTRO)
+    c["zonas"] = ZONAS
     if "ADMINISTRADOR" in actor.roles:
         c["roles"] = list(du.ROLES_VALIDOS)
     return c

@@ -30,6 +30,8 @@ test('selectores de entidades ordenan, buscan sin tildes y conservan la selecci�
  await act(async()=>{vista=create(React.createElement(app.Select,{label:'Centros',opciones,value:'2',onChange(){}}));});
  assert.equal(vista.root.findAllByType('option')[1].props.children,'Árbol Quito');
  await act(async()=>vista.root.findByType('input').props.onChange({target:{value:'arbol'}}));
+ // El filtro usa debounce: espera a que la persona deje de escribir.
+ await act(async()=>new Promise((r)=>setTimeout(r,250)));
  assert.deepEqual(vista.root.findAllByType('option').map(o=>String(o.props.value)).sort(),['','1','2']);
  assert.equal(vista.root.findByType('select').props.value,'2');
  assert.match(JSON.stringify(vista.toJSON()),/Se conserva la selección actual/);

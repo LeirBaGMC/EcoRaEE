@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { Dispositivos, Lotes } from '../api/endpoints.js';
-import { normalizar, traerTodo, useAccion, useAsync, useForm } from '../lib/hooks.js';
+import { errorCampo, normalizar, traerTodo, useAccion, useAsync, useDebounce, useForm } from '../lib/hooks.js';
+import { useCatalogos } from '../lib/catalogos.js';
+import ZonaQuito, { valorZona, zonaValida } from '../components/ZonaQuito.jsx';
 import { fecha, fechaHora, hoyISO, num, texto } from '../lib/format.js';
 import { R_, tiene } from '../lib/permisos.js';
 import { Alerta, Boton, Buscador, Carga, Casilla, ErrorApi, Estado, Input, Paginacion, Pagina, Select, Seccion, Tabla } from '../components/ui.jsx';
@@ -11,7 +13,10 @@ function NuevaSolicitud({ alCrear }) {
   const [elegidos, setElegidos] = useState([]);
   const [busqueda, setBusqueda] = useState('');
   const [lote, setLote] = useState(null); // el lote se crea una sola vez; si la solicitud falla, se reintenta solo la solicitud
-  const f = useForm({ modalidad: 'RECOLECCION', zona_referencial: '' });
+  const f = useForm({ modalidad: 'RECOLECCION', lugar: '', referencia: '' });
+  const cat = useCatalogos();
+  const busquedaEstable = useDebounce(busqueda, 250);
+  const zonaOk = zonaValida(f.v.lugar, f.v.referencia);
   const crearLote = useAccion((ids) => Lotes.crear(ids));
   const crearSol = useAccion((b) => Lotes.crearSolicitud(b));
   const [hecho, setHecho] = useState(null);
@@ -19,7 +24,7 @@ function NuevaSolicitud({ alCrear }) {
   const alternar = (id) => setElegidos((x) => (x.includes(id) ? x.filter((y) => y !== id) : [...x, id]));
   const enviar = async (e) => {
     e.preventDefault();
-    if ((!lote && !elegidos.length) || !f.v.modalidad || !f.v.zona_referencial.trim()) return;
+    if ((!lote && !elegidos.length) || !f.v.modalidad || !zonaOk) return;
     setHecho(null);
     let l = lote;
     if (!l) {
@@ -27,7 +32,7 @@ function NuevaSolicitud({ alCrear }) {
       if (!l) return;
       setLote(l);
     }
-    const s = await crearSol.ejecutar({ id_lote: l.id_lote, modalidad: f.v.modalidad, zona_referencial: f.v.zona_referencial.trim() });
+    const s = await crearSol.ejecutar({ id_lote: l.id_lote, modalidad: f.v.modalidad, zona_referencial: valorZona(f.v.lugar, f.v.referencia) });
     if (s) { setHecho({ lote: l, solicitud: s }); setLote(null); setElegidos([]); f.reiniciar(); disp.recargar(); alCrear(); }
   };
   return (
@@ -39,17 +44,20 @@ function NuevaSolicitud({ alCrear }) {
           <p className="nota">Ordenados por código. Puedes seleccionar varios registros.</p>
           <fieldset className="lista-check lista-dispositivos" disabled={!!lote}>
             <legend>Dispositivos registrados ({elegidos.length} elegido(s))</legend>
-            {[...d.items].sort((a, b) => a.codigo_trazabilidad.localeCompare(b.codigo_trazabilidad, 'es')).filter((x) => normalizar(`${x.codigo_trazabilidad} ${x.marca || ''} ${x.modelo || ''} ${x.nombre_categoria || ''}`).includes(normalizar(busqueda.trim()))).map((x) => <Casilla key={x.id_dispositivo} label={<><strong>{[x.marca, x.modelo].filter(Boolean).join(' ') || `${texto(x.tipo_registro)}${x.nombre_categoria ? ` — ${x.nombre_categoria}` : ''}`}</strong><span>{x.codigo_trazabilidad}</span>{x.tipo_registro === 'GRANEL' && <small>{num(x.cantidad_unidades)} unidades · {num(x.peso_kg)} kg</small>}</>} checked={elegidos.includes(x.id_dispositivo)} onChange={() => alternar(x.id_dispositivo)} />)}
+            {[...d.items].sort((a, b) => a.codigo_trazabilidad.localeCompare(b.codigo_trazabilidad, 'es')).filter((x) => normalizar(`${x.codigo_trazabilidad} ${x.marca || ''} ${x.modelo || ''} ${x.nombre_categoria || ''}`).includes(normalizar(busquedaEstable.trim()))).map((x) => <Casilla key={x.id_dispositivo} label={<><strong>{[x.marca, x.modelo].filter(Boolean).join(' ') || `${texto(x.tipo_registro)}${x.nombre_categoria ? ` — ${x.nombre_categoria}` : ''}`}</strong><span>{x.codigo_trazabilidad}</span>{x.tipo_registro === 'GRANEL' && <small>{num(x.cantidad_unidades)} unidades · {num(x.peso_kg)} kg</small>}</>} checked={elegidos.includes(x.id_dispositivo)} onChange={() => alternar(x.id_dispositivo)} />)}
           </fieldset>
-          {busqueda && !d.items.some((x) => normalizar(`${x.codigo_trazabilidad} ${x.marca || ''} ${x.modelo || ''} ${x.nombre_categoria || ''}`).includes(normalizar(busqueda.trim()))) && <p className="vacio">Ningún dispositivo coincide con la búsqueda. La selección anterior se conserva.</p>}
+          {busquedaEstable && !d.items.some((x) => normalizar(`${x.codigo_trazabilidad} ${x.marca || ''} ${x.modelo || ''} ${x.nombre_categoria || ''}`).includes(normalizar(busquedaEstable.trim()))) && <p className="vacio">Ningún dispositivo coincide con la búsqueda. La selección anterior se conserva.</p>}
           {lote && <Alerta tipo="aviso">El lote {lote.codigo_lote} ya se creo. Falta crear la solicitud: reintenta sin volver a elegir equipos.</Alerta>}
           <div className="form-rejilla">
             <Select label="Modalidad" requerido vacio="Selecciona..." opciones={[{ valor: 'RECOLECCION', texto: 'Recolección' }, { valor: 'ENTREGA_DIRECTA', texto: 'Entrega directa en el centro' }]} {...f.enlazar('modalidad')} errorApi={crearSol.error} />
-            <Input label="Zona referencial" requerido ayuda="Indica la ciudad y el sector, por ejemplo: Quito Norte, La Carolina." {...f.enlazar('zona_referencial')} errorApi={crearSol.error} />
           </div>
+          <Carga estado={cat}>{(c) => (c.zonas
+            ? <ZonaQuito zonas={c.zonas} lugar={f.v.lugar} referencia={f.v.referencia} errorApi={errorCampo(crearSol.error, 'zona_referencial')}
+                alCambiar={({ lugar, referencia }) => f.setV((x) => ({ ...x, lugar, referencia }))} />
+            : <Alerta tipo="aviso">El catálogo de sectores aún no está disponible en el servidor. Actualiza el backend.</Alerta>)}</Carga>
           <ErrorApi error={crearLote.error} />
           <ErrorApi error={crearSol.error} />
-          <Boton type="submit" enviando={crearLote.enviando || crearSol.enviando} ayudaDeshabilitado="Selecciona al menos un equipo, una modalidad y completa la zona referencial." disabled={(!lote && elegidos.length === 0) || !f.v.modalidad || !f.v.zona_referencial.trim()}>{lote ? 'Reintentar solicitud' : 'Crear lote y solicitud'}</Boton>
+          <Boton type="submit" enviando={crearLote.enviando || crearSol.enviando} ayudaDeshabilitado="Selecciona al menos un equipo, una modalidad y un sector de Quito de la lista." disabled={(!lote && elegidos.length === 0) || !f.v.modalidad || !zonaOk}>{lote ? 'Reintentar solicitud' : 'Crear lote y solicitud'}</Boton>
         </form>
       )}</Carga>
     </Seccion>

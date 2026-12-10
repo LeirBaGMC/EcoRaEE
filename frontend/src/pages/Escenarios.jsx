@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { R_, tiene } from '../lib/permisos.js';
+import * as V from '../lib/validar.js';
 import { Admin, Escenarios as Api } from '../api/endpoints.js';
-import { normalizar, useAccion, useAsync, useForm } from '../lib/hooks.js';
+import { normalizar, useAccion, useAsync, useDebounce, useForm } from '../lib/hooks.js';
 import { fecha, fechaHora, num, texto } from '../lib/format.js';
 import { Alerta, Boton, Carga, Casilla, Datos, ErrorApi, Estado, Input, Paginacion, Pagina, Select, Seccion, Tabla } from '../components/ui.jsx';
 import Grafo from './Grafo.jsx';
@@ -39,9 +40,10 @@ export function EscenarioNuevo() {
   const acc = useAccion(Api.crear);
   const [hecho, setHecho] = useState(null);
   const [busquedaCentro, setBusquedaCentro] = useState('');
+  const busquedaCentroEstable = useDebounce(busquedaCentro);
   const centrosOrdenados = useMemo(() => [...(centros.data || [])].sort((a, b) =>
     a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base', numeric: true }) || String(a.codigo_centro).localeCompare(String(b.codigo_centro), 'es', { numeric: true }) || a.id_centro - b.id_centro), [centros.data]);
-  const centrosVisibles = centrosOrdenados.filter((c) => normalizar(`${c.nombre} ${c.codigo_centro} ${c.id_centro}`).includes(normalizar(busquedaCentro)));
+  const centrosVisibles = centrosOrdenados.filter((c) => normalizar(`${c.nombre} ${c.codigo_centro} ${c.id_centro}`).includes(normalizar(busquedaCentroEstable.trim())));
   const alternar = (id) => setNodos((x) => { const n = { ...x }; if (id in n) delete n[id]; else n[id] = { rol_nodo: 'INTERMEDIO', oferta: '', demanda: '' }; return n; });
   const cambiar = (id, campo, v) => setNodos((x) => ({ ...x, [id]: { ...x[id], [campo]: v } }));
   const roles = Object.values(nodos).map((n) => n.rol_nodo);
@@ -52,7 +54,7 @@ export function EscenarioNuevo() {
     e.preventDefault();
     setHecho(null);
     const lista = Object.entries(nodos).map(([id, n]) => ({ id_centro: Number(id), rol_nodo: n.rol_nodo, ...(n.rol_nodo === 'FUENTE' && n.oferta !== '' ? { oferta: n.oferta } : {}), ...(n.rol_nodo === 'SUMIDERO' && n.demanda !== '' ? { demanda: n.demanda } : {}) }));
-    const r = await acc.ejecutar({ nombre: f.v.nombre.trim(), fecha_inicio_periodo: f.v.fecha_inicio_periodo, fecha_fin_periodo: f.v.fecha_fin_periodo, unidad_flujo: f.v.unidad_flujo, nodos: lista });
+    const r = await acc.ejecutar({ nombre: V.limpiar(f.v.nombre), fecha_inicio_periodo: f.v.fecha_inicio_periodo, fecha_fin_periodo: f.v.fecha_fin_periodo, unidad_flujo: f.v.unidad_flujo, nodos: lista });
     if (r) setHecho(r);
   };
   return (
@@ -62,7 +64,7 @@ export function EscenarioNuevo() {
         <form onSubmit={enviar} noValidate>
           <Seccion titulo="Datos del escenario">
             <div className="form-rejilla">
-              <Input label="Nombre" requerido {...f.enlazar('nombre')} errorApi={acc.error} />
+              <Input label="Nombre" requerido maxLength={120} error={V.siEscrito(f.v.nombre, V.textoLibre)} {...f.enlazar('nombre')} errorApi={acc.error} />
               <Select label="Unidad de flujo" requerido vacio="Selecciona..." opciones={[{ valor: 'UND', texto: 'Unidades (UND)' }, { valor: 'KG', texto: 'Kilogramos (KG)' }]} {...f.enlazar('unidad_flujo')} errorApi={acc.error} />
               <Input label="Inicio del periodo" type="date" requerido {...f.enlazar('fecha_inicio_periodo')} errorApi={acc.error} />
               <Input label="Fin del periodo" type="date" min={f.v.fecha_inicio_periodo} requerido {...f.enlazar('fecha_fin_periodo')} errorApi={acc.error} />
@@ -89,7 +91,7 @@ export function EscenarioNuevo() {
             {faltaPapel && <Alerta tipo="aviso">Selecciona el papel de cada centro incluido.</Alerta>}
           </Seccion>
           <ErrorApi error={acc.error} ayuda={{ 422: 'Revisa el periodo, que haya fuente y sumidero, y que los centros esten en tu alcance.' }} />
-          <Boton type="submit" enviando={acc.enviando} disabled={Object.keys(nodos).length < 2 || faltaRol || faltaPapel || !f.v.nombre.trim() || !f.v.fecha_inicio_periodo || !f.v.fecha_fin_periodo}>Crear escenario</Boton>
+          <Boton type="submit" enviando={acc.enviando} disabled={Object.keys(nodos).length < 2 || faltaRol || faltaPapel || !f.v.nombre.trim() || !!V.siEscrito(f.v.nombre, V.textoLibre) || !f.v.fecha_inicio_periodo || !f.v.fecha_fin_periodo}>Crear escenario</Boton>
         </form>
       )}</Carga>
     </Pagina>

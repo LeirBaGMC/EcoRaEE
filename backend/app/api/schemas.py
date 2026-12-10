@@ -1,7 +1,9 @@
 from decimal import Decimal
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+from ..domain import texto as tx
 
 
 class LoginIn(BaseModel):
@@ -31,6 +33,16 @@ class DispositivoIn(BaseModel):
     numero_serie: Optional[str] = Field(default=None, max_length=60)
     peso_kg: Optional[Decimal] = None
     cantidad_unidades: Optional[int] = None
+
+    @field_validator("marca", "modelo")
+    @classmethod
+    def _marca_modelo(cls, v):
+        return tx.texto_libre(v, minimo=2, maximo=60, opcional=True)
+
+    @field_validator("numero_serie")
+    @classmethod
+    def _serie(cls, v):
+        return tx.numero_serie(v)
 
 
 class DispositivoOut(BaseModel):
@@ -66,6 +78,11 @@ class SolicitudIn(BaseModel):
     modalidad: Literal["RECOLECCION", "ENTREGA_DIRECTA"]
     zona_referencial: str = Field(min_length=1, max_length=120)
 
+    @field_validator("zona_referencial")
+    @classmethod
+    def _zona(cls, v):
+        return tx.zona_referencial(v)
+
 
 class SolicitudOut(BaseModel):
     id_solicitud: int
@@ -94,6 +111,11 @@ class EvaluacionIn(BaseModel):
     condicion_constatada: Literal["ENCIENDE", "NO_ENCIENDE", "DANO_FISICO", "INCOMPLETO"]
     diagnostico: str = Field(min_length=1, max_length=2000)
     id_clasificacion: int
+
+    @field_validator("diagnostico")
+    @classmethod
+    def _diagnostico(cls, v):
+        return tx.texto_libre(v, minimo=5, maximo=2000)
 
 
 class EvaluacionOut(BaseModel):
@@ -297,6 +319,11 @@ class AsignacionIn(BaseModel):
     id_organizacion_beneficiaria: int
     finalidad: str = Field(min_length=1, max_length=255)
 
+    @field_validator("finalidad")
+    @classmethod
+    def _finalidad(cls, v):
+        return tx.texto_libre(v, minimo=5, maximo=255)
+
 
 class AsignacionOut(BaseModel):
     id_asignacion: int
@@ -378,7 +405,12 @@ class EscenarioIn(BaseModel):
     fecha_fin_periodo: date
     unidad_flujo: Literal["UND", "KG"]
     nodos: List[NodoIn] = Field(min_length=2)
-    conexiones: Optional[List[ConexionEscenarioIn]] = None   # si se omite: conexiones activas de esa unidad entre los nodos
+    conexiones: Optional[List[ConexionEscenarioIn]] = None
+
+    @field_validator("nombre")
+    @classmethod
+    def _nombre(cls, v):
+        return tx.texto_libre(v, minimo=3, maximo=120)   # si se omite: conexiones activas de esa unidad entre los nodos
 
 
 class EscenarioOut(BaseModel):
@@ -503,6 +535,21 @@ class UsuarioIn(BaseModel):
     roles: List[str] = Field(min_length=1)
     id_organizacion: int
 
+    @field_validator("correo")
+    @classmethod
+    def _correo(cls, v):
+        return tx.correo(v)
+
+    @field_validator("nombre_usuario")
+    @classmethod
+    def _usuario(cls, v):
+        return tx.nombre_usuario(v)
+
+    @field_validator("nombre_visible")
+    @classmethod
+    def _visible(cls, v):
+        return tx.texto_libre(v, minimo=3, maximo=120)
+
 
 class UsuarioOut(BaseModel):
     id_usuario: int
@@ -536,6 +583,16 @@ class OrganizacionIn(BaseModel):
     ciudad: str = Field(min_length=1, max_length=80)
     tipos_actor: List[Literal["GENERADOR", "OPERADOR", "REACONDICIONADOR", "RECICLADOR", "BENEFICIARIO", "COORDINADOR"]] = Field(min_length=1)
 
+    @field_validator("nombre")
+    @classmethod
+    def _nombre(cls, v):
+        return tx.texto_libre(v, minimo=3, maximo=150)
+
+    @field_validator("ciudad")
+    @classmethod
+    def _ciudad(cls, v):
+        return tx.nombre_lugar(v)
+
 
 class OrganizacionOut(BaseModel):
     id_organizacion: int
@@ -559,6 +616,21 @@ class CentroIn(BaseModel):
     ciudad: str = Field(min_length=1, max_length=80)
     capacidad_almacenamiento: Decimal = Field(default=Decimal(0), ge=0)
     id_organizacion: int
+
+    @field_validator("codigo_centro")
+    @classmethod
+    def _codigo(cls, v):
+        return tx.codigo(v)
+
+    @field_validator("nombre")
+    @classmethod
+    def _nombre(cls, v):
+        return tx.texto_libre(v, minimo=3, maximo=120)
+
+    @field_validator("ciudad")
+    @classmethod
+    def _ciudad(cls, v):
+        return tx.nombre_lugar(v)
 
 
 class CentroOut(BaseModel):

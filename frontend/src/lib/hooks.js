@@ -77,3 +77,22 @@ export function errorCampo(error, nombre) {
   const c = error.campos.find((x) => x.campo === nombre || x.campo.endsWith(`.${nombre}`));
   return c ? c.mensaje : undefined;
 }
+
+// Debounce: retrasa una función hasta que pasen `ms` sin nuevas llamadas (por ejemplo, mientras alguien escribe).
+export function debounce(fn, ms = 300) {
+  let t = null;
+  const envuelta = (...args) => { clearTimeout(t); t = setTimeout(() => { t = null; fn(...args); }, ms); };
+  envuelta.cancelar = () => { clearTimeout(t); t = null; };
+  return envuelta;
+}
+
+// Devuelve el valor solo cuando deja de cambiar durante `ms`. El campo se actualiza al instante,
+// pero el filtro o la consulta a la API se hace una sola vez al terminar de escribir.
+export function useDebounce(valor, ms = 300) {
+  const [estable, setEstable] = useState(valor);
+  useEffect(() => {
+    const t = setTimeout(() => setEstable(valor), ms);
+    return () => clearTimeout(t);
+  }, [valor, ms]);
+  return estable;
+}

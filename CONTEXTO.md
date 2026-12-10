@@ -2,7 +2,7 @@
 
 Léelo primero si acabas de clonar el repositorio. Explica qué es el proyecto, cómo está construido, qué hay desplegado en AWS, cómo trabajar con él, qué falta y dónde está cada documento.
 
-Última actualización: 9 de diciembre de 2026.
+Última actualización: 10 de diciembre de 2026. El avance de la auditoría con datos PRUEBA-FLUJO está en [docs/CONTINUIDAD_AUDITORIA.md](docs/CONTINUIDAD_AUDITORIA.md).
 
 ---
 
@@ -143,6 +143,8 @@ Terraform está en `deploy/terraform/`; guía en [deploy/terraform/README.md](de
 - **OIDC de GitHub:** el `sub` llega con IDs (`repo:LeirBaGMC@184887322/EcoRaEE@1469648795:ref:refs/heads/main`). Ya se acepta en `github.tf`. Si se renombra o transfiere el repo, hay que actualizarlo.
 - **Etiquetas de ECR inmutables:** no se puede volver a subir la misma etiqueta.
 - El login de la API usa el campo `contrasena`, no `clave`.
+- **Validación de texto estricta (10 dic):** los campos de texto libre pasan por `backend/app/domain/texto.py` y `frontend/src/lib/validar.js`. Si cambias una regla, cámbiala en los dos. La zona referencial solo acepta sectores de `backend/app/domain/zonas.py`; los scripts de datos de prueba deben usar valores reales (ver `poblar_pruebas_front.py`).
+- **Debounce en buscadores:** las pruebas que escriben en un buscador deben esperar unos 250–350 ms antes de comprobar el resultado.
 
 ## 7. Seguridad
 - No hay credenciales en el repositorio. Los secretos están en Secrets Manager, los contenedores usan roles IAM y GitHub usa OIDC.
@@ -154,7 +156,7 @@ Terraform está en `deploy/terraform/`; guía en [deploy/terraform/README.md](de
 ## 8. Qué falta y mejoras futuras
 
 Lista completa, con alertas ⚠️ y prioridad: **[docs/PENDIENTES.md](docs/PENDIENTES.md)**. Resumen:
-- **Obligatorio:** diagrama en Lucidchart con íconos de AWS, guion y grabación del video, capturas de la consola de AWS, documentos de defensa (rúbrica, costos, DR), ensayo y `terraform destroy` después del 16 de diciembre.
+- **Obligatorio:** revisar el diagrama de Lucidchart (ya creado), guion y grabación del video, capturas de la consola de AWS, documentos de defensa (rúbrica, costos, DR), ensayo y `terraform destroy` después del 16 de diciembre.
 - **Atención:**
   - subir una evidencia desde la pantalla con un usuario de rol operativo;
   - correo para las alarmas;

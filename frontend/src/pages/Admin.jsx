@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { Admin } from '../api/endpoints.js';
-import { normalizar, traerTodo, useAccion, useAsync, useForm } from '../lib/hooks.js';
+import { normalizar, traerTodo, useAccion, useAsync, useDebounce, useForm } from '../lib/hooks.js';
 import { useCatalogos } from '../lib/catalogos.js';
 import { fechaHora, num, texto } from '../lib/format.js';
 import { ROLES, R_, tiene } from '../lib/permisos.js';
+import * as V from '../lib/validar.js';
 import { Alerta, Boton, Buscador, Carga, Casilla, Desplegable, ErrorApi, Estado, Input, Paginacion, Pagina, Select, Seccion, Tabla } from '../components/ui.jsx';
 
 const POR_PAGINA = 20;
-const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const si = (condicion, mensaje) => (condicion ? mensaje : undefined);
 const trozo = (filas, pagina) => filas.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
 
@@ -39,7 +39,10 @@ export function Red() {
   const nuevaCon = useAccion(Admin.crearConexion);
   const [qCentro, setQCentro] = useState('');
   const [qConexion, setQConexion] = useState('');
+  const qCentroEstable = useDebounce(qCentro);
+  const qConexionEstable = useDebounce(qConexion);
   const nombre = (id) => cen.data?.find((c) => c.id_centro === id)?.nombre || `Centro ${id}`;
+  const errC = { codigo: V.siEscrito(fc.v.codigo_centro, V.codigo), nombre: V.siEscrito(fc.v.nombre, V.textoLibre), ciudad: V.siEscrito(fc.v.ciudad, V.nombreLugar) };
   const errCapCentro = si(Number(fc.v.capacidad_almacenamiento) < 0, 'La capacidad no puede ser negativa.');
   const errMismo = si(fx.v.id_centro_origen && fx.v.id_centro_origen === fx.v.id_centro_destino, 'El destino debe ser distinto del origen.');
   const errCapCon = si(fx.v.capacidad_por_periodo !== '' && Number(fx.v.capacidad_por_periodo) <= 0, 'La capacidad debe ser mayor que cero.');
@@ -49,23 +52,23 @@ export function Red() {
         <Desplegable titulo="Listado de centros" total={cen.data?.length}>
           <Buscador label="Buscar centros" placeholder="Nombre, código o ciudad" value={qCentro} onChange={(e) => setQCentro(e.target.value)} />
           <p className="nota">Ordenados por nombre y código.</p>
-          <Carga estado={cen} vacio="No hay centros.">{(l) => <Tabla titulo="Centros" clave="id_centro" filas={[...l].filter((c) => normalizar(`${c.nombre} ${c.codigo_centro} ${c.ciudad}`).includes(normalizar(qCentro.trim()))).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', {numeric:true,sensitivity:'base'}) || a.codigo_centro.localeCompare(b.codigo_centro, 'es'))} columnas={[
+          <Carga estado={cen} vacio="No hay centros.">{(l) => <Tabla titulo="Centros" clave="id_centro" filas={[...l].filter((c) => normalizar(`${c.nombre} ${c.codigo_centro} ${c.ciudad}`).includes(normalizar(qCentroEstable.trim()))).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', {numeric:true,sensitivity:'base'}) || a.codigo_centro.localeCompare(b.codigo_centro, 'es'))} columnas={[
             { titulo: 'Código', campo: 'codigo_centro' }, { titulo: 'Nombre', campo: 'nombre' }, { titulo: 'Tipo', ver: (x) => texto(x.tipo_centro) }, { titulo: 'Ciudad', campo: 'ciudad' },
             { titulo: 'Capacidad de almacenamiento', num: true, ver: (x) => num(x.capacidad_almacenamiento) }]} />}</Carga>
         </Desplegable>
         {esAdmin && (
-          <form noValidate onSubmit={async (e) => { e.preventDefault(); if (await nuevoCentro.ejecutar({ ...fc.v, capacidad_almacenamiento: fc.v.capacidad_almacenamiento || '0', id_organizacion: Number(fc.v.id_organizacion) })) { fc.reiniciar(); cen.recargar(); } }}>
+          <form noValidate onSubmit={async (e) => { e.preventDefault(); if (await nuevoCentro.ejecutar({ ...fc.v, codigo_centro: V.limpiar(fc.v.codigo_centro), nombre: V.limpiar(fc.v.nombre), ciudad: V.limpiar(fc.v.ciudad), capacidad_almacenamiento: fc.v.capacidad_almacenamiento || '0', id_organizacion: Number(fc.v.id_organizacion) })) { fc.reiniciar(); cen.recargar(); } }}>
             <h3>Crear centro</h3>
             <div className="form-rejilla">
-              <Input label="Código" requerido {...fc.enlazar('codigo_centro')} errorApi={nuevoCentro.error} />
-              <Input label="Nombre" requerido {...fc.enlazar('nombre')} errorApi={nuevoCentro.error} />
+              <Input label="Código" requerido maxLength={20} ayuda="Mayúsculas, números y guion. Ej.: REC-NORTE." error={errC.codigo} {...fc.enlazar('codigo_centro')} onChange={(e) => fc.set('codigo_centro', e.target.value.toUpperCase())} errorApi={nuevoCentro.error} />
+              <Input label="Nombre" requerido maxLength={120} error={errC.nombre} {...fc.enlazar('nombre')} errorApi={nuevoCentro.error} />
               <Carga estado={cat}>{(c) => <Select label="Tipo de centro" requerido opciones={c.tipos_centro.map((t) => ({ valor: t, texto: texto(t) }))} {...fc.enlazar('tipo_centro')} errorApi={nuevoCentro.error} />}</Carga>
-              <Input label="Ciudad" requerido {...fc.enlazar('ciudad')} errorApi={nuevoCentro.error} />
+              <Input label="Ciudad" requerido maxLength={80} error={errC.ciudad} {...fc.enlazar('ciudad')} errorApi={nuevoCentro.error} />
               <Input label="Capacidad de almacenamiento" type="number" min="0" error={errCapCentro} {...fc.enlazar('capacidad_almacenamiento')} errorApi={nuevoCentro.error} />
               <Select label="Organización" requerido opciones={(orgs.data || []).map((o) => ({ valor: o.id_organizacion, texto: `${o.nombre} — ${o.ruc} (#${o.id_organizacion})` }))} {...fc.enlazar('id_organizacion')} errorApi={nuevoCentro.error} />
             </div>
             <ErrorApi error={nuevoCentro.error} ayuda={{ 409: 'Ese código de centro ya existe.' }} />
-            <Boton type="submit" enviando={nuevoCentro.enviando} ayudaDeshabilitado="Completa código, nombre, tipo, ciudad y organización; la capacidad no puede ser negativa." disabled={!fc.v.codigo_centro.trim() || !fc.v.nombre.trim() || !fc.v.tipo_centro || !fc.v.ciudad.trim() || !fc.v.id_organizacion || !!errCapCentro}>Crear centro</Boton>
+            <Boton type="submit" enviando={nuevoCentro.enviando} ayudaDeshabilitado="Completa código, nombre, tipo, ciudad y organización; la capacidad no puede ser negativa." disabled={!fc.v.codigo_centro.trim() || !fc.v.nombre.trim() || !fc.v.tipo_centro || !fc.v.ciudad.trim() || !fc.v.id_organizacion || !!errCapCentro || Object.values(errC).some(Boolean)}>Crear centro</Boton>
           </form>
         )}
       </Seccion>
@@ -73,7 +76,7 @@ export function Red() {
         <Desplegable titulo="Listado de conexiones" total={con.data?.length}>
           <Buscador label="Buscar conexiones" placeholder="Origen, destino o número" value={qConexion} onChange={(e) => setQConexion(e.target.value)} />
           <p className="nota">Ordenadas por origen y destino. El contador indica cuántas conexiones hay; los números identificadores pueden tener saltos.</p>
-          <Carga estado={con} vacio="No hay conexiones.">{(l) => <Tabla titulo="Conexiones" clave="id_conexion" filas={[...l].filter((c) => normalizar(`${nombre(c.id_centro_origen)} ${nombre(c.id_centro_destino)} ${c.id_conexion}`).includes(normalizar(qConexion.trim()))).sort((a,b) => nombre(a.id_centro_origen).localeCompare(nombre(b.id_centro_origen), 'es', {numeric:true,sensitivity:'base'}) || nombre(a.id_centro_destino).localeCompare(nombre(b.id_centro_destino), 'es', {numeric:true,sensitivity:'base'}) || a.id_conexion - b.id_conexion)} columnas={[
+          <Carga estado={con} vacio="No hay conexiones.">{(l) => <Tabla titulo="Conexiones" clave="id_conexion" filas={[...l].filter((c) => normalizar(`${nombre(c.id_centro_origen)} ${nombre(c.id_centro_destino)} ${c.id_conexion}`).includes(normalizar(qConexionEstable.trim()))).sort((a,b) => nombre(a.id_centro_origen).localeCompare(nombre(b.id_centro_origen), 'es', {numeric:true,sensitivity:'base'}) || nombre(a.id_centro_destino).localeCompare(nombre(b.id_centro_destino), 'es', {numeric:true,sensitivity:'base'}) || a.id_conexion - b.id_conexion)} columnas={[
             { titulo: 'Número', ver: (x) => `#${x.id_conexion}` }, { titulo: 'Origen', ver: (x) => nombre(x.id_centro_origen) }, { titulo: 'Destino', ver: (x) => nombre(x.id_centro_destino) },
             { titulo: 'Capacidad por periodo', num: true, ver: (x) => `${num(x.capacidad_por_periodo)} ${x.unidad_capacidad}` }, { titulo: 'Activa', ver: (x) => (x.activa ? 'Sí' : 'No') },
             ...(esAdmin ? [{titulo:'Acciones',ver:(x)=><EditarCapacidad key={`${x.id_conexion}-${x.capacidad_por_periodo}`} conexion={x} alGuardar={con.recargar}/>}]:[])]} />}</Carga>
@@ -135,21 +138,23 @@ export function Usuarios() {
   const [roles, setRoles] = useState([]);
   const acc = useAccion(Admin.crearUsuario);
   const filtrar = (cambio) => { setFiltro((x) => ({ ...x, ...cambio })); setPagina(1); };
+  const qEstable = useDebounce(filtro.q);
   const filas = useMemo(() => {
-    const q = normalizar(filtro.q.trim());
+    const q = normalizar(qEstable.trim());
     return (lista.data || []).filter((u) => (!q || normalizar(`${u.nombre_visible} ${u.nombre_usuario} ${u.correo}`).includes(q))
       && (!filtro.rol || u.roles.includes(filtro.rol))
       && (!filtro.estado || (filtro.estado === 'ACTIVO') === u.activo)).sort((a,b) => (a.nombre_visible || a.nombre_usuario).localeCompare(b.nombre_visible || b.nombre_usuario, 'es', {numeric:true,sensitivity:'base'}) || a.id_usuario-b.id_usuario);
-  }, [lista.data, filtro]);
+  }, [lista.data, filtro.rol, filtro.estado, qEstable]);
   const errores = {
-    correo: si(f.v.correo && !CORREO.test(f.v.correo.trim()), 'Escribe un correo válido, por ejemplo nombre@dominio.com.'),
-    nombre_usuario: si(f.v.nombre_usuario && f.v.nombre_usuario.trim().length < 3, 'Debe tener al menos 3 caracteres.'),
+    correo: V.siEscrito(f.v.correo, V.correo),
+    nombre_usuario: V.siEscrito(f.v.nombre_usuario, V.nombreUsuario),
+    nombre_visible: V.siEscrito(f.v.nombre_visible, V.textoLibre),
     contrasena: si(f.v.contrasena && f.v.contrasena.length < 10, 'Debe tener al menos 10 caracteres.'),
   };
   const listo = f.v.correo && f.v.nombre_usuario && f.v.nombre_visible.trim() && f.v.contrasena && f.v.id_organizacion && roles.length && !Object.values(errores).some(Boolean);
   const enviar = async (e) => {
     e.preventDefault();
-    const r = await acc.ejecutar({ ...f.v, correo: f.v.correo.trim(), nombre_usuario: f.v.nombre_usuario.trim(), roles, id_organizacion: Number(f.v.id_organizacion) });
+    const r = await acc.ejecutar({ ...f.v, correo: V.limpiar(f.v.correo).toLowerCase(), nombre_usuario: V.limpiar(f.v.nombre_usuario).toLowerCase(), nombre_visible: V.limpiar(f.v.nombre_visible), roles, id_organizacion: Number(f.v.id_organizacion) });
     if (r) { f.reiniciar(); setRoles([]); lista.recargar(); }
   };
   return (
@@ -159,8 +164,8 @@ export function Usuarios() {
           <form onSubmit={enviar} noValidate>
             <div className="form-rejilla">
               <Input label="Correo" type="email" requerido error={errores.correo} {...f.enlazar('correo')} errorApi={acc.error} />
-              <Input label="Nombre de usuario" requerido ayuda="Mínimo 3 caracteres." error={errores.nombre_usuario} {...f.enlazar('nombre_usuario')} errorApi={acc.error} />
-              <Input label="Nombre visible" requerido {...f.enlazar('nombre_visible')} errorApi={acc.error} />
+              <Input label="Nombre de usuario" requerido maxLength={50} ayuda="Minúsculas y números, separados por punto o guion. Ej.: ana.perez." error={errores.nombre_usuario} {...f.enlazar('nombre_usuario')} errorApi={acc.error} />
+              <Input label="Nombre visible" requerido maxLength={120} error={errores.nombre_visible} {...f.enlazar('nombre_visible')} errorApi={acc.error} />
               <Input label="Contraseña inicial" type="password" autoComplete="new-password" requerido ayuda="Mínimo 10 caracteres." error={errores.contrasena} {...f.enlazar('contrasena')} errorApi={acc.error} />
               <Select label="Organización" requerido opciones={(orgs.data || []).map((o) => ({ valor: o.id_organizacion, texto: `${o.nombre} — ${o.ruc} (#${o.id_organizacion})` }))} {...f.enlazar('id_organizacion')} errorApi={acc.error} />
             </div>
@@ -193,20 +198,23 @@ export function Usuarios() {
 export function Organizaciones() {
   const [pagina, setPagina] = useState(1);
   const [q, setQ] = useState('');
+  const qOrgEstable = useDebounce(q);
   const lista = useAsync(() => traerTodo(Admin.organizaciones), []);
   const cat = useCatalogos();
   const f = useForm({ ruc: '', nombre: '', tipo_persona: 'JURIDICA', ciudad: '' });
   const [tipos, setTipos] = useState([]);
   const acc = useAccion(Admin.crearOrganizacion);
   const filas = useMemo(() => {
-    const b = normalizar(q.trim());
+    const b = normalizar(qOrgEstable.trim());
     return (lista.data || []).filter((o) => !b || normalizar(`${o.nombre} ${o.ruc} ${o.ciudad}`).includes(b)).sort((a,c) => a.nombre.localeCompare(c.nombre, 'es', {numeric:true,sensitivity:'base'}) || a.ruc.localeCompare(c.ruc));
-  }, [lista.data, q]);
+  }, [lista.data, qOrgEstable]);
   const ruc = f.v.ruc.trim();
   const errRuc = si(ruc && !/^\d{13}$/.test(ruc), 'El RUC debe tener exactamente 13 dígitos.');
+  const errNombre = V.siEscrito(f.v.nombre, V.textoLibre, { maximo: 150 });
+  const errCiudad = V.siEscrito(f.v.ciudad, V.nombreLugar);
   const enviar = async (e) => {
     e.preventDefault();
-    if (await acc.ejecutar({ ...f.v, ruc, tipos_actor: tipos })) { f.reiniciar(); setTipos([]); lista.recargar(); }
+    if (await acc.ejecutar({ ...f.v, ruc, nombre: V.limpiar(f.v.nombre), ciudad: V.limpiar(f.v.ciudad), tipos_actor: tipos })) { f.reiniciar(); setTipos([]); lista.recargar(); }
   };
   return (
     <Pagina titulo="Organizaciones" ayuda="Cada organización puede cumplir uno o varios papeles en el proceso.">
@@ -215,15 +223,15 @@ export function Organizaciones() {
           <form onSubmit={enviar} noValidate>
             <div className="form-rejilla">
               <Input label="RUC (13 dígitos)" requerido inputMode="numeric" maxLength={13} error={errRuc} {...f.enlazar('ruc')} errorApi={acc.error} />
-              <Input label="Nombre" requerido {...f.enlazar('nombre')} errorApi={acc.error} />
+              <Input label="Nombre" requerido maxLength={150} error={errNombre} {...f.enlazar('nombre')} errorApi={acc.error} />
               <Select label="Tipo de persona" requerido vacio="Selecciona..." opciones={[{ valor: 'JURIDICA', texto: 'Jurídica' }, { valor: 'NATURAL', texto: 'Natural' }]} {...f.enlazar('tipo_persona')} errorApi={acc.error} />
-              <Input label="Ciudad" requerido {...f.enlazar('ciudad')} errorApi={acc.error} />
+              <Input label="Ciudad" requerido maxLength={80} error={errCiudad} {...f.enlazar('ciudad')} errorApi={acc.error} />
             </div>
             <fieldset className="lista-check"><legend>Papeles (tipo de actor)</legend>
               {(c.tipos_actor || []).map((t) => <Casilla key={t} label={texto(t)} checked={tipos.includes(t)} onChange={(e) => setTipos(e.target.checked ? [...tipos, t] : tipos.filter((x) => x !== t))} />)}
             </fieldset>
             <ErrorApi error={acc.error} ayuda={{ 409: 'Ya existe una organización con ese RUC.' }} />
-            <Boton type="submit" enviando={acc.enviando} ayudaDeshabilitado="Completa un RUC de 13 dígitos, nombre, ciudad y al menos un papel; selecciona el tipo de persona." disabled={!tipos.length || ruc.length !== 13 || !!errRuc || !f.v.nombre.trim() || !f.v.ciudad.trim() || !f.v.tipo_persona}>Crear organización</Boton>
+            <Boton type="submit" enviando={acc.enviando} ayudaDeshabilitado="Completa un RUC de 13 dígitos, nombre, ciudad y al menos un papel; selecciona el tipo de persona." disabled={!tipos.length || ruc.length !== 13 || !!errRuc || !f.v.nombre.trim() || !f.v.ciudad.trim() || !f.v.tipo_persona || !!errNombre || !!errCiudad}>Crear organización</Boton>
           </form>
         )}</Carga>
       </Seccion>
