@@ -22,6 +22,11 @@ class PerfilOut(BaseModel):
     nombre_visible: str
     roles: list[str]
     id_organizacion: Optional[int] = None
+    requiere_cambiar_clave: bool = False
+
+
+class CambioClaveIn(BaseModel):
+    contrasena: str = Field(min_length=10, max_length=128)
 
 
 class DispositivoIn(BaseModel):
@@ -94,8 +99,8 @@ class SolicitudOut(BaseModel):
 class RecepcionIn(BaseModel):
     id_solicitud: int
     id_centro: int
-    peso_recibido_kg: Decimal = Field(ge=0)
-    unidades_recibidas: int = Field(ge=0)
+    peso_recibido_kg: Decimal = Field(ge=0, le=Decimal("99999999.99"), max_digits=10, decimal_places=2)
+    unidades_recibidas: int = Field(ge=0, le=2147483647)
     conforme: bool
 
 
@@ -276,6 +281,7 @@ class SolicitudItem(BaseModel):
     fecha_programada: Optional[datetime] = None
     fecha_ejecucion: Optional[datetime] = None
     id_lote: int
+    codigo_lote: Optional[str] = None
 
 
 class SolicitudesPagina(BaseModel):
@@ -657,6 +663,8 @@ class ConexionOut(BaseModel):
     capacidad_por_periodo: Decimal
     unidad_capacidad: str
     activa: bool
+    nombre_centro_origen: Optional[str] = None
+    nombre_centro_destino: Optional[str] = None
 
 
 class CapacidadConexionIn(BaseModel):

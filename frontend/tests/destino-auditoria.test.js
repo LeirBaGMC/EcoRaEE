@@ -149,20 +149,22 @@ for (const [caso, destino, soporte, estado] of [
     t.mock.method(globalThis, 'fetch', async (url, opciones) => {
       const path = new URL(url).pathname;
       if (opciones?.method === 'POST') { envios++; return json({}); }
+      if (path === '/dispositivos') return json(pag([{ id_dispositivo: 128, codigo_trazabilidad: 'DSP-128', estado_actual: estado }]));
       if (path === '/dispositivos/128') return json({ id_dispositivo: 128, codigo_trazabilidad: 'DSP-128', estado_actual: estado });
       if (path === '/dispositivos/128/cierre') return json({ mensaje: 'No existe cierre' }, 404);
       if (path === '/tratamientos/14') return json(soporte);
+      if (path === '/tratamientos') return json(pag([soporte]));
       if (path === '/asignaciones') return json(pag([soporte]));
       throw new Error(path);
     });
     let vista;
     try {
       await act(async () => { vista = create(React.createElement(app.Cierres, { query: { dispositivo: '128' } })); });
-      assert.equal(campo(vista, 'id_dispositivo').props.value, '128');
-      await cambiar(vista, 'destino', destino); await cambiar(vista, 'id_destino', '14');
-      await act(async () => { await boton(vista, 'Revisar requisitos').props.onClick(); });
-      assert.match(JSON.stringify(vista.toJSON()), /Todavía no se puede cerrar/);
-      assert.equal(boton(vista, 'Cerrar trazabilidad').props.disabled, true);
+      assert.equal(campo(vista, 'id_dispositivo').props.value, 'DSP-128');
+      await cambiar(vista, 'destino', destino);
+      assert.match(JSON.stringify(vista.toJSON()), /Este equipo aún no tiene/);
+      assert.equal(boton(vista, 'Revisar requisitos').props.disabled, true);
+      assert.equal(boton(vista, 'Cerrar trazabilidad'), undefined);
       await act(async () => { await vista.root.findByType('form').props.onSubmit({ preventDefault() {} }); });
       assert.equal(envios, 0);
     } finally { act(() => vista?.unmount()); }
@@ -173,26 +175,32 @@ test('Cierres invalida la revisión al cambiar datos y bloquea repetir tras un c
   let envios = 0;
   t.mock.method(globalThis, 'fetch', async (url, opciones) => {
     const path = new URL(url).pathname;
+    if (path === '/dispositivos') return json(pag(new URL(url).searchParams.get('estado') === 'REACONDICIONADO' ? [{ id_dispositivo: 128, codigo_trazabilidad: 'DSP-128', estado_actual: 'REACONDICIONADO' }] : []));
     if (path === '/dispositivos/128') return json({ id_dispositivo: 128, codigo_trazabilidad: 'DSP-128', estado_actual: 'REACONDICIONADO' });
     if (path === '/dispositivos/128/cierre') return json({ mensaje: 'No existe cierre' }, 404);
     if (path === '/tratamientos/14') return json({ id_tratamiento: 14, id_dispositivo: 128, tipo_tratamiento: 'REACONDICIONAMIENTO', resultado: 'EXITOSO', fecha_fin: `${hoyISO()}T10:00:00` });
+    if (path === '/tratamientos') return json(pag([{ id_tratamiento: 14, id_dispositivo: 128, tipo_tratamiento: 'REACONDICIONAMIENTO', resultado: 'EXITOSO', fecha_fin: `${hoyISO()}T10:00:00` }]));
     if (path === '/cierres' && opciones.method === 'POST') { envios++; return json({ id_cierre: 18, id_dispositivo: 128, destino_final: 'TRATAMIENTO', fecha_confirmacion: hoyISO() }, 201); }
     throw new Error(path);
   });
   let vista;
   try {
     await act(async () => { vista = create(React.createElement(app.Cierres, { query: { dispositivo: '128' } })); });
-    await cambiar(vista, 'id_destino', '14');
+    const elegirTratamiento = async () => {
+      await act(async () => { campo(vista, 'id_destino').props.onClick(); });
+      await act(async () => { vista.root.findByProps({ role: 'option' }).props.onClick(); });
+    };
+    await elegirTratamiento();
     await act(async () => { await boton(vista, 'Revisar requisitos').props.onClick(); });
     assert.equal(boton(vista, 'Cerrar trazabilidad').props.disabled, false);
     assert.match(JSON.stringify(vista.toJSON()), /Requisitos revisados/);
-    await cambiar(vista, 'id_destino', '15');
-    assert.equal(boton(vista, 'Cerrar trazabilidad').props.disabled, true);
-    await cambiar(vista, 'id_destino', '14');
+    await cambiar(vista, 'fecha_confirmacion', '');
+    assert.equal(boton(vista, 'Cerrar trazabilidad'), undefined);
+    await cambiar(vista, 'fecha_confirmacion', hoyISO());
     await act(async () => { await boton(vista, 'Revisar requisitos').props.onClick(); });
     await act(async () => { await vista.root.findByType('form').props.onSubmit({ preventDefault() {} }); });
     assert.match(JSON.stringify(vista.toJSON()), /Trazabilidad cerrada/);
-    assert.equal(boton(vista, 'Cerrar trazabilidad').props.disabled, true);
+    assert.equal(boton(vista, 'Cerrar trazabilidad'), undefined);
     assert.equal(campo(vista, 'id_dispositivo').props.disabled, true);
     await act(async () => { await vista.root.findByType('form').props.onSubmit({ preventDefault() {} }); });
     assert.equal(envios, 1);

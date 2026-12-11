@@ -23,6 +23,16 @@ export function filtrarReferencia(valor) {
 }
 
 export const limpiar = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
+export const requisitosClave = (clave) => [
+  ['Al menos 10 caracteres', [...clave].length >= 10],
+  ['Una letra mayúscula', /\p{Lu}/u.test(clave)],
+  ['Una letra minúscula', /\p{Ll}/u.test(clave)],
+  ['Un número', /\p{Nd}/u.test(clave)],
+  ['Un símbolo, como ! o #', /[\p{P}\p{S}]/u.test(clave)],
+];
+export const claveValida = (clave) => requisitosClave(clave).every(([, cumple]) => cumple) && new TextEncoder().encode(clave).length <= 72;
+export const filtrarNombreUsuario = (v) => v.toLowerCase().replace(/[^a-z0-9._-]/g, '');
+export const filtrarNombreVisible = (v) => [...v.normalize('NFC').replace(/\s/g, ' ')].filter((c) => PERMITIDOS.test(c)).join('');
 const sinTildes = (p) => p.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 export function problemaTexto(valor) {

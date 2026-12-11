@@ -14,6 +14,13 @@ def obtener_usuario(s, id_usuario, bloquear=False):
     return dict(r) if r else None
 
 
+def actualizar_clave(s, id_usuario, hash_, temporal):
+    return s.execute(text(
+        "UPDATE usuario SET credencial_hash = :hash, requiere_cambiar_clave = :temporal, version_clave = version_clave + 1 "
+        "OUTPUT INSERTED.version_clave WHERE id_usuario = :id"
+    ), {"hash": hash_, "temporal": temporal, "id": id_usuario}).scalar_one()
+
+
 def roles_de_usuarios(s, ids) -> dict:
     if not ids:
         return {}

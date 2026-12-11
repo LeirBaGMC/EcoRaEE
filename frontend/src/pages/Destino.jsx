@@ -5,7 +5,7 @@ import { traerTodo, useAccion, useAsync, useForm } from '../lib/hooks.js';
 import { fecha, fechaHora, hoyISO, texto } from '../lib/format.js';
 import { R_, puedeVer, tiene } from '../lib/permisos.js';
 import * as V from '../lib/validar.js';
-import { Alerta, Boton, Carga, Datos, ErrorApi, Estado, Input, Paginacion, Pagina, Select, Seccion, Tabla } from '../components/ui.jsx';
+import { Alerta, Boton, Carga, Datos, ErrorApi, Estado, Input, Paginacion, Pagina, Select, SelectorBuscable, Seccion, Tabla } from '../components/ui.jsx';
 
 const TRATAMIENTOS = [['REACONDICIONAMIENTO', 'Reacondicionamiento (equipos reutilizables o reparables)'], ['RECICLAJE', 'Reciclaje (reciclables o no recuperables)'], ['DISPOSICION_CONTROLADA', 'Disposición controlada (solo no recuperables)']].map(([valor, t]) => ({ valor, texto: t }));
 const ordenarRecientes = (filas, campo, id) => [...filas].sort((a, b) => String(b[campo] || '').localeCompare(String(a[campo] || '')) || b[id] - a[id]);
@@ -161,8 +161,12 @@ export function Cierres({ query = {} }) {
   const f = useForm({ id_dispositivo: preseleccion, destino: 'tratamiento', id_destino: '', fecha_confirmacion: hoyISO() });
   const [revision, setRevision] = useState(null);
   const acc = useAccion(Ciclo.cerrarTrazabilidad);
+  const equipos = useAsync(() => dispositivosEn(['EN_TRATAMIENTO', 'REACONDICIONADO', 'ASIGNADO']), []);
+  const soportes = useAsync(() => f.v.id_dispositivo
+    ? traerTodo(f.v.destino === 'tratamiento' ? Ciclo.tratamientos : Ciclo.asignaciones)
+    : [], [f.v.id_dispositivo, f.v.destino]);
   useEffect(() => {
-    if (preseleccion) { f.set('id_dispositivo', preseleccion); setRevision(null); acc.limpiar(); }
+    if (preseleccion) { f.setV((v) => ({ ...v, id_dispositivo: preseleccion, id_destino: '' })); setRevision(null); acc.limpiar(); }
   }, [preseleccion]);
 
   const revisar = useAccion(async (datos) => {
@@ -196,9 +200,25 @@ export function Cierres({ query = {} }) {
   });
 
   const enlazar = (campo) => ({ ...f.enlazar(campo), disabled: revisar.enviando || acc.enviando || !!acc.ok,
-    onChange: (e) => { f.set(campo, e.target.value); setRevision(null); revisar.limpiar(); acc.limpiar(); } });
-  const lista = numeroValido(f.v.id_dispositivo) && numeroValido(f.v.id_destino) && ['tratamiento', 'asignacion'].includes(f.v.destino)
-    && /^\d{4}-\d{2}-\d{2}$/.test(f.v.fecha_confirmacion) && f.v.fecha_confirmacion <= hoyISO();
+    onChange: (e) => {
+      const valor = e.target.value;
+      f.setV((v) => ({ ...v, [campo]: valor, ...(['id_dispositivo', 'destino'].includes(campo) ? { id_destino: '' } : {}) }));
+      setRevision(null); revisar.limpiar(); acc.limpiar();
+    } });
+  const esTratamiento = f.v.destino === 'tratamiento';
+  const opcionesSoporte = soportes.cargando ? [] : (soportes.data || [])
+    .filter((s) => String(s.id_dispositivo) === f.v.id_dispositivo
+      && (esTratamiento ? s.resultado === 'EXITOSO' && s.fecha_fin : s.fecha_entrega))
+    .map((s) => ({
+      valor: esTratamiento ? s.id_tratamiento : s.id_asignacion,
+      texto: esTratamiento ? `${texto(s.tipo_tratamiento)} #${s.id_tratamiento} · ${fecha(s.fecha_fin)}`
+        : `${s.nombre_organizacion || 'Entrega confirmada'} #${s.id_asignacion} · ${fecha(s.fecha_entrega)}`,
+      desde: String(esTratamiento ? s.fecha_fin : s.fecha_entrega).slice(0, 10),
+    }));
+  const soporteElegido = opcionesSoporte.find((s) => String(s.valor) === f.v.id_destino);
+  const lista = numeroValido(f.v.id_dispositivo) && !!soporteElegido
+    && /^\d{4}-\d{2}-\d{2}$/.test(f.v.fecha_confirmacion)
+    && f.v.fecha_confirmacion >= soporteElegido.desde && f.v.fecha_confirmacion <= hoyISO();
   const revisado = revision?.firma === firmaCierre(f.v);
   const puedeCerrar = lista && revisado && !revision.errores.length && !acc.ok;
   const enviar = async (e) => {
@@ -209,20 +229,23 @@ export function Cierres({ query = {} }) {
     await acc.ejecutar(b);
   };
   return (
-    <Pagina titulo="Cierre de trazabilidad" ayuda="Cierra el ciclo de un equipo con un único destino final. Revisa el equipo, el soporte y la fecha antes de confirmar: el cierre no se puede deshacer.">
-      <Seccion titulo="Requisitos para cerrar">
-        <p>El equipo no debe tener un cierre previo. Elige un tratamiento terminado con resultado Exitoso o una asignación cuya entrega ya confirmó la entidad beneficiaria. La fecha debe ser igual o posterior a ese resultado o entrega, y no puede ser futura.</p>
-      </Seccion>
-      <Seccion titulo="Datos del cierre">
+    <Pagina titulo="Cierre de trazabilidad">
+      <Seccion titulo="Preparar cierre" ayuda="Elige el equipo y el registro que confirma su destino.">
         <form onSubmit={enviar} noValidate>
-          <div className="form-rejilla">
-            <Input label="Número de dispositivo" type="number" min="1" requerido {...enlazar('id_dispositivo')} errorApi={acc.error} />
-            <Select label="Destino final" requerido vacio="Selecciona..." opciones={[{ valor: 'tratamiento', texto: 'Tratamiento finalizado con éxito' }, { valor: 'asignacion', texto: 'Asignación a beneficiario entregada' }]} {...enlazar('destino')} />
-            <Input label={f.v.destino === 'tratamiento' ? 'Número de tratamiento' : 'Número de asignación'} type="number" min="1" requerido {...enlazar('id_destino')} errorApi={acc.error} />
-            <Input label="Fecha de confirmacion" type="date" max={hoyISO()} requerido {...enlazar('fecha_confirmacion')} errorApi={acc.error} ayuda="No puede ser anterior al resultado o entrega, ni futura." />
+          <div className="form-rejilla form-dos-columnas">
+            <Carga estado={equipos}>{(filas) => <SelectorBuscable label="Equipo" placeholder="Elige o busca por código" requerido
+              opciones={filas.map((d) => ({ valor: d.id_dispositivo, texto: equipo(d) }))} {...enlazar('id_dispositivo')} errorApi={acc.error} />}</Carga>
+            <Select label="Destino final" requerido opciones={[{ valor: 'tratamiento', texto: 'Tratamiento exitoso' }, { valor: 'asignacion', texto: 'Entrega confirmada' }]} {...enlazar('destino')} />
+            {f.v.id_dispositivo && <Carga estado={soportes}>{() => (
+              <SelectorBuscable label={esTratamiento ? 'Tratamiento' : 'Asignación'} placeholder="Elige o busca un registro" requerido opciones={opcionesSoporte}
+                ayuda={!soportes.cargando && !opcionesSoporte.length ? (esTratamiento ? 'Este equipo aún no tiene un tratamiento exitoso.' : 'Este equipo aún no tiene una entrega confirmada.') : undefined}
+                {...enlazar('id_destino')} errorApi={acc.error} />
+            )}</Carga>}
+            <Input label="Fecha de confirmación" type="date" min={soporteElegido?.desde} max={hoyISO()} requerido {...enlazar('fecha_confirmacion')} errorApi={acc.error} />
           </div>
-          {!acc.ok && <Boton tipo="secundario" enviando={revisar.enviando} disabled={!lista || acc.enviando} onClick={() => { acc.limpiar(); setRevision(null); revisar.ejecutar({ ...f.v }); }}>Revisar requisitos</Boton>}
-          {!lista && !acc.ok && <p className="nota">Completa los números del dispositivo y su destino, y una fecha válida para revisar los requisitos.</p>}
+          {!acc.ok && <div className="acciones cierre-accion">
+            <Boton tipo="secundario" enviando={revisar.enviando} disabled={!lista || acc.enviando} onClick={() => { acc.limpiar(); setRevision(null); revisar.ejecutar({ ...f.v }); }}>Revisar requisitos</Boton>
+          </div>}
           <ErrorApi error={revisar.error} />
           {revisado && <Seccion titulo="Revisión del cierre">
             <Datos pares={[
@@ -237,19 +260,20 @@ export function Cierres({ query = {} }) {
               ] : []),
             ]} />
             {!acc.ok && (revision.errores.length ? <Alerta tipo="aviso" titulo="Todavía no se puede cerrar"><ul>{revision.errores.map((error) => <li key={error}>{error}</li>)}</ul></Alerta>
-              : <Alerta titulo="Requisitos revisados">Confirma el cierre de {equipo(revision.dispositivo)} mediante {f.v.destino === 'tratamiento' ? 'tratamiento' : 'asignación'} #{f.v.id_destino}, con fecha {fecha(f.v.fecha_confirmacion)}.</Alerta>)}
+              : <Alerta titulo="Requisitos revisados">Verifica los datos antes de confirmar. El cierre es definitivo.</Alerta>)}
             {revision.cierre && <a href={`#/evidencias?destino=id_cierre&id=${revision.cierre.id_cierre}`}>Consultar evidencias del cierre #{revision.cierre.id_cierre}</a>}
+            {puedeCerrar && <div className="acciones cierre-accion">
+              <Boton type="submit" enviando={acc.enviando} disabled={revisar.enviando}>Cerrar trazabilidad</Boton>
+            </div>}
           </Seccion>}
           <ErrorApi error={acc.error} ayuda={{ 409: 'Actualiza la revisión para consultar el cierre existente.', 422: 'Revisa el resultado del tratamiento, la entrega y la fecha antes de intentar de nuevo.' }} />
           {acc.ok && !acc.error && (
             <Alerta tipo="exito" titulo="Trazabilidad cerrada">Cierre #{acc.ok.id_cierre}, destino {texto(acc.ok.destino_final)}, confirmado el {fecha(acc.ok.fecha_confirmacion)}.
               {acc.ok.lotes_cerrados?.length ? ` Se cerraron los lotes: ${acc.ok.lotes_cerrados.join(', ')}.` : ''} <a href={`#/evidencias?destino=id_cierre&id=${acc.ok.id_cierre}`}>Adjuntar evidencia al cierre</a></Alerta>
           )}
-          <div className="acciones">
-            <Boton type="submit" enviando={acc.enviando} disabled={!puedeCerrar || revisar.enviando}>Cerrar trazabilidad</Boton>
-            {acc.ok && <Boton tipo="secundario" onClick={() => { acc.limpiar(); revisar.limpiar(); setRevision(null); f.setV({ id_dispositivo: '', destino: 'tratamiento', id_destino: '', fecha_confirmacion: hoyISO() }); }}>Preparar otro cierre</Boton>}
-          </div>
-          {!revisado && lista && !acc.ok && <p className="nota">Revisa los requisitos antes de cerrar. Si cambias un dato, vuelve a revisarlos.</p>}
+          {acc.ok && <div className="acciones cierre-accion">
+            <Boton tipo="secundario" onClick={() => { acc.limpiar(); revisar.limpiar(); setRevision(null); f.setV({ id_dispositivo: '', destino: 'tratamiento', id_destino: '', fecha_confirmacion: hoyISO() }); equipos.recargar(); }}>Preparar otro cierre</Boton>
+          </div>}
         </form>
       </Seccion>
     </Pagina>

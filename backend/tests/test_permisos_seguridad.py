@@ -1,6 +1,8 @@
 import os
 import unittest
 from decimal import Decimal
+from types import SimpleNamespace
+from unittest.mock import patch
 
 os.environ["ECORAEE_JWT_SECRET"] = "x" * 40  # secreto sintetico solo para pruebas
 
@@ -51,6 +53,26 @@ class TestPermisos(unittest.TestCase):
 class TestToken(unittest.TestCase):
     def test_ida_y_vuelta(self):
         self.assertEqual(security.decode_token(security.create_token(7)), 7)
+
+    def test_clave_temporal_restringe_acceso_y_el_cambio_invalida_el_token(self):
+        temporal = security.Actor(7, frozenset({"ADMINISTRADOR"}), version_clave=1, requiere_cambiar_clave=True)
+        anterior = SimpleNamespace(credentials=security.create_token(7))
+        credencial = SimpleNamespace(credentials=security.create_token(7, version_clave=1))
+        with patch("app.persistence.usuarios.cargar_actor", return_value=temporal):
+            with self.assertRaises(HTTPException) as e:
+                security.get_session_actor(anterior)
+            self.assertEqual(e.exception.status_code, 401)
+            self.assertEqual(security.get_session_actor(credencial), temporal)
+            with self.assertRaises(HTTPException) as e:
+                security.get_current_actor(temporal)
+            self.assertEqual(e.exception.status_code, 403)
+        nueva = security.Actor(7, temporal.roles, version_clave=2)
+        with patch("app.persistence.usuarios.cargar_actor", return_value=nueva):
+            with self.assertRaises(HTTPException) as e:
+                security.get_session_actor(credencial)
+            self.assertEqual(e.exception.status_code, 401)
+            nueva_credencial = SimpleNamespace(credentials=security.create_token(7, version_clave=2))
+            self.assertEqual(security.get_current_actor(security.get_session_actor(nueva_credencial)), nueva)
 
     def test_vencido(self):
         t = security.create_token(7, ahora=1000)

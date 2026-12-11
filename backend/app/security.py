@@ -23,6 +23,8 @@ class Actor:
     roles: frozenset
     id_organizacion: Optional[int] = None
     id_centro: Optional[int] = None
+    version_clave: int = 0
+    requiere_cambiar_clave: bool = False
 
 
 def _secreto() -> str:
@@ -45,25 +47,35 @@ def verify_password(plana: str, hash_guardado: str) -> bool:
         return False
 
 
-def create_token(id_usuario: int, ahora: Optional[float] = None) -> str:
+def create_token(id_usuario: int, ahora: Optional[float] = None, *, version_clave: int = 0) -> str:
     t = int(ahora if ahora is not None else time.time())
-    return jwt.encode({"sub": str(id_usuario), "iat": t, "exp": t + TOKEN_MINUTOS * 60}, _secreto(), algorithm="HS256")
+    return jwt.encode({"sub": str(id_usuario), "iat": t, "exp": t + TOKEN_MINUTOS * 60, "cv": version_clave}, _secreto(), algorithm="HS256")
 
 
 def decode_token(token: str) -> int:
+    return _datos_token(token)[0]
+
+
+def _datos_token(token: str) -> tuple[int, int]:
     try:
         datos = jwt.decode(token, _secreto(), algorithms=["HS256"])
-        return int(datos["sub"])
-    except (jwt.PyJWTError, KeyError, ValueError):
+        return int(datos["sub"]), int(datos.get("cv", 0))
+    except (jwt.PyJWTError, KeyError, TypeError, ValueError):
         raise HTTPException(status_code=401, detail="Token invalido o vencido")
 
 
-def get_current_actor(cred: Optional[HTTPAuthorizationCredentials] = Depends(_bearer)) -> Actor:
+def get_session_actor(cred: Optional[HTTPAuthorizationCredentials] = Depends(_bearer)) -> Actor:
     if cred is None:
         raise HTTPException(status_code=401, detail="Falta autenticacion")
-    id_usuario = decode_token(cred.credentials)
+    id_usuario, version_clave = _datos_token(cred.credentials)
     from .persistence.usuarios import cargar_actor  # import tardio: evita ciclo
     actor = cargar_actor(id_usuario)
-    if actor is None:
-        raise HTTPException(status_code=401, detail="Usuario inexistente o inactivo")
+    if actor is None or actor.version_clave != version_clave:
+        raise HTTPException(status_code=401, detail="La sesión ya no es válida")
+    return actor
+
+
+def get_current_actor(actor: Actor = Depends(get_session_actor)) -> Actor:
+    if actor.requiere_cambiar_clave:
+        raise HTTPException(status_code=403, detail="Cambia tu contraseña temporal para continuar")
     return actor

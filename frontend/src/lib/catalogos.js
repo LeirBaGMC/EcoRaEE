@@ -1,10 +1,17 @@
 import { Catalogos } from '../api/endpoints.js';
+import { sesion } from '../api/client.js';
 import { useAsync } from './hooks.js';
 
-// Los catalogos casi no cambian: se piden una vez por sesion de pantalla.
-let promesa = null;
+// El catálogo de administrador incluye los roles. Cada sesión carga su propia versión.
+let cache = null;
 export function catalogos() {
-  if (!promesa) promesa = Catalogos.todos().catch((e) => { promesa = null; throw e; });
-  return promesa;
+  const token = sesion.token();
+  if (cache && cache.token === token) return cache.promesa;
+  const entrada = { token, promesa: Catalogos.todos().catch((error) => {
+    if (cache === entrada) cache = null;
+    throw error;
+  }) };
+  cache = entrada;
+  return entrada.promesa;
 }
-export const useCatalogos = () => useAsync(catalogos, []);
+export const useCatalogos = () => useAsync(catalogos, [sesion.token()]);

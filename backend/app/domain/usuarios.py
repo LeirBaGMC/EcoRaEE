@@ -13,8 +13,12 @@ _CORREO = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 def validar_clave(clave: str) -> None:
     if not clave or len(clave) < 10 or len(clave) > 128:
         raise ReglaNegocioError("La contrasena debe tener entre 10 y 128 caracteres")
-    if not re.search(r"[A-Za-z]", clave) or not re.search(r"\d", clave):
-        raise ReglaNegocioError("La contrasena debe tener letras y numeros")
+    from unicodedata import category
+    if len(clave.encode("utf-8")) > 72:
+        raise ReglaNegocioError("Usa una contraseña más corta.")
+    categorias = {category(caracter) for caracter in clave}
+    if not {"Lu", "Ll", "Nd"}.issubset(categorias) or not any(c.startswith(("P", "S")) for c in categorias):
+        raise ReglaNegocioError("Incluye una mayúscula, una minúscula, un número y un símbolo.")
 
 
 def validar_datos_usuario(correo: str, nombre_usuario: str, nombre_visible: str) -> None:

@@ -1,5 +1,6 @@
 """Administracion: usuarios y roles (M-02), red logistica (organizaciones, centros, conexiones), catalogos y auditoria."""
 import json
+from secrets import token_urlsafe
 from decimal import Decimal
 from typing import List, Optional
 
@@ -73,6 +74,19 @@ def listar_usuarios(actor: Actor, pagina: int, tamano: int) -> dict:
     with transaccion() as s:
         total, filas = repo.listar_usuarios(s, off, tamano)
     return {"items": [_publico(f, f["roles"]) for f in filas], "total": total, "pagina": pagina, "tamano": tamano}
+
+
+def restablecer_clave(actor: Actor, id_usuario: int) -> str:
+    exigir_permiso(actor.roles, "usuario:gestionar")
+    temporal = f"A1!{token_urlsafe(18)}"
+    hash_ = hash_password(temporal)
+    with transaccion() as s:
+        if repo.obtener_usuario(s, id_usuario, bloquear=True) is None:
+            raise NoEncontradoError("Usuario no encontrado")
+        repo.actualizar_clave(s, id_usuario, hash_, temporal=True)
+        auditoria.registrar(s, "usuario", "UPDATE", id_usuario, None,
+                            {"requiere_cambiar_clave": True}, actor.id_usuario)
+    return temporal
 
 
 def cambiar_roles(actor: Actor, id_usuario: int, roles: List[str]) -> dict:

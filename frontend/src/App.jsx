@@ -6,10 +6,11 @@ import Landing from './landing/Landing.jsx';
 import { Cargando, Pagina } from './components/ui.jsx';
 import Login, { Registro } from './pages/Login.jsx';
 import Inicio from './pages/Inicio.jsx';
+import CambioClaveTemporal from './pages/CambioClaveTemporal.jsx';
 import Icono from './components/Icono.jsx';
 import MenuPerfil from './components/MenuPerfil.jsx';
 import ConsultaGlobal from './pages/ConsultaGlobal.jsx';
-import { Leaf, Menu, X } from 'lucide-react';
+import { Leaf, Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import { DispositivoDetalle, DispositivoNuevo, Dispositivos } from './pages/Dispositivos.jsx';
 import Solicitudes from './pages/Solicitudes.jsx';
 import Recepciones from './pages/Recepciones.jsx';
@@ -55,6 +56,7 @@ export default function App() {
   const { path, query } = useRuta();
 
   const [menuAbierto, setMenuAbierto] = useState(false);
+  const [lateralRetraido, setLateralRetraido] = useState(false);
   const menu = useRef(null);
   const abrirMenu = useRef(null);
   useEffect(() => {
@@ -105,6 +107,7 @@ export default function App() {
 
   if (cargando) return <div className="carga-inicial"><Cargando texto="Verificando tu sesión" /></div>;
   if (!usuario) return path === '/' ? <Landing /> : path === '/registro' ? <Registro /> : <Login />;
+  if (usuario.requiere_cambiar_clave) return <CambioClaveTemporal />;
   if (path === '/login' || path === '/registro') { ir('/'); return null; }
 
   const hallada = elegir(path);
@@ -121,7 +124,7 @@ export default function App() {
   else { const C = hallada.C; contenido = <C key={path} params={hallada.params} query={query} />; }
 
   return (
-    <div className="app">
+    <div className={`app${lateralRetraido ? ' app-lateral-retraido' : ''}`}>
       <a className="saltar" inert={menuAbierto ? '' : undefined} aria-hidden={menuAbierto || undefined} href="#contenido-principal" onClick={(e) => { e.preventDefault(); document.getElementById('contenido-principal')?.focus(); }}>Saltar al contenido</a>
       <div className={`lateral-velo${menuAbierto ? ' abierto' : ''}`} aria-hidden="true" onClick={() => setMenuAbierto(false)} />
       <div ref={menu} className={`lateral${menuAbierto ? ' abierto' : ''}`} role={menuAbierto ? 'dialog' : undefined} aria-modal={menuAbierto || undefined} aria-label={menuAbierto ? 'Menú principal' : undefined} id="menu-lateral" tabIndex={-1}>
@@ -147,6 +150,11 @@ export default function App() {
       <div className="cuerpo" inert={menuAbierto ? '' : undefined} aria-hidden={menuAbierto || undefined}>
         <div className="barra">
           <button ref={abrirMenu} type="button" className="btn btn-sec menu-btn" aria-label="Abrir menú" aria-expanded={menuAbierto} aria-controls="menu-lateral" onClick={() => setMenuAbierto((x) => !x)}><Menu size={20} aria-hidden="true" /></button>
+          <button type="button" className="btn btn-sec menu-escritorio" aria-label={lateralRetraido ? 'Mostrar menú lateral' : 'Retraer menú lateral'}
+            title={lateralRetraido ? 'Mostrar menú lateral' : 'Retraer menú lateral'} aria-expanded={!lateralRetraido} aria-controls="menu-lateral"
+            onClick={() => setLateralRetraido((x) => !x)}>
+            {lateralRetraido ? <PanelLeftOpen size={19} aria-hidden="true" /> : <PanelLeftClose size={19} aria-hidden="true" />}
+          </button>
           <div className="ubicacion-barra">Espacio de trabajo <span>/</span> <strong>{MENU.find(m => m.ruta === hallada?.base)?.titulo || 'Detalle'}</strong></div>
           <MenuPerfil nombre={usuario.nombre_visible} detalle={usuario.roles.map((r) => ROLES[r] || r).join(', ')} alSalir={() => salir()} />
         </div>

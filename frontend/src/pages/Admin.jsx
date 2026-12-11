@@ -6,7 +6,8 @@ import { useCatalogos } from '../lib/catalogos.js';
 import { fechaHora, num, texto } from '../lib/format.js';
 import { ROLES, R_, tiene } from '../lib/permisos.js';
 import * as V from '../lib/validar.js';
-import { Alerta, Boton, Buscador, Carga, Casilla, Desplegable, ErrorApi, Estado, Input, Paginacion, Pagina, Select, Seccion, Tabla } from '../components/ui.jsx';
+import { Alerta, Boton, Buscador, Carga, Casilla, Desplegable, ErrorApi, Estado, Input, Paginacion, Pagina, Select, SelectorBuscable, Seccion, Tabla } from '../components/ui.jsx';
+import CampoClave from '../components/CampoClave.jsx';
 
 const POR_PAGINA = 20;
 const si = (condicion, mensaje) => (condicion ? mensaje : undefined);
@@ -112,6 +113,7 @@ function FilaUsuario({ u, roles, alCambiar }) {
   const [sel, setSel] = useState(u.roles);
   const cambiar = useAccion(() => Admin.roles(u.id_usuario, sel).then((r) => { setEditando(false); alCambiar(); return r; }));
   const activo = useAccion(() => Admin.activo(u.id_usuario, !u.activo).then((r) => { alCambiar(); return r; }));
+  const temporal = useAccion(() => Admin.claveTemporal(u.id_usuario));
   return (
     <div>
       {editando ? (<>
@@ -121,9 +123,18 @@ function FilaUsuario({ u, roles, alCambiar }) {
         <div className="acciones">
           <button type="button" className="btn btn-sec btn-chico" onClick={() => setEditando(true)}>Cambiar roles</button>
           <button type="button" className="btn btn-sec btn-chico" disabled={activo.enviando} onClick={() => activo.ejecutar()}>{u.activo ? 'Desactivar' : 'Activar'}</button>
+          <Boton tipo="secundario" enviando={temporal.enviando} disabled={!!temporal.ok} onClick={() => {
+            if (window.confirm(`¿Generar una contraseña temporal para ${u.nombre_usuario}? Se cerrarán sus sesiones actuales.`)) temporal.ejecutar();
+          }}>Restablecer contraseña</Boton>
         </div>
       )}
       <ErrorApi error={cambiar.error || activo.error} ayuda={{ 422: 'No puedes desactivarte a ti mismo ni dejar un usuario sin roles.' }} />
+      <ErrorApi error={temporal.error} />
+      {temporal.ok && <Alerta titulo="Contraseña temporal"
+        accion={<Boton tipo="secundario" onClick={temporal.limpiar}>Ocultar contraseña</Boton>}>
+        Comparte esta clave con <strong>{u.nombre_usuario}</strong> por un canal privado. Deberá cambiarla al entrar.
+        <p><code>{temporal.ok.clave_temporal}</code></p>
+      </Alerta>}
     </div>
   );
 }
@@ -148,12 +159,13 @@ export function Usuarios() {
   const errores = {
     correo: V.siEscrito(f.v.correo, V.correo),
     nombre_usuario: V.siEscrito(f.v.nombre_usuario, V.nombreUsuario),
-    nombre_visible: V.siEscrito(f.v.nombre_visible, V.textoLibre),
-    contrasena: si(f.v.contrasena && f.v.contrasena.length < 10, 'Debe tener al menos 10 caracteres.'),
+    nombre_visible: V.siEscrito(f.v.nombre_visible, V.textoLibre, { maximo: 120 }),
   };
-  const listo = f.v.correo && f.v.nombre_usuario && f.v.nombre_visible.trim() && f.v.contrasena && f.v.id_organizacion && roles.length && !Object.values(errores).some(Boolean);
+  const listo = f.v.correo && f.v.nombre_usuario && f.v.nombre_visible.trim() && f.v.id_organizacion && roles.length
+    && V.claveValida(f.v.contrasena) && !Object.values(errores).some(Boolean);
   const enviar = async (e) => {
     e.preventDefault();
+    if (!listo || acc.enviando) return;
     const r = await acc.ejecutar({ ...f.v, correo: V.limpiar(f.v.correo).toLowerCase(), nombre_usuario: V.limpiar(f.v.nombre_usuario).toLowerCase(), nombre_visible: V.limpiar(f.v.nombre_visible), roles, id_organizacion: Number(f.v.id_organizacion) });
     if (r) { f.reiniciar(); setRoles([]); lista.recargar(); }
   };
@@ -163,16 +175,25 @@ export function Usuarios() {
         <Carga estado={cat}>{(c) => (
           <form onSubmit={enviar} noValidate>
             <div className="form-rejilla">
-              <Input label="Correo" type="email" requerido error={errores.correo} {...f.enlazar('correo')} errorApi={acc.error} />
-              <Input label="Nombre de usuario" requerido maxLength={50} ayuda="Minúsculas y números, separados por punto o guion. Ej.: ana.perez." error={errores.nombre_usuario} {...f.enlazar('nombre_usuario')} errorApi={acc.error} />
-              <Input label="Nombre visible" requerido maxLength={120} error={errores.nombre_visible} {...f.enlazar('nombre_visible')} errorApi={acc.error} />
-              <Input label="Contraseña inicial" type="password" autoComplete="new-password" requerido ayuda="Mínimo 10 caracteres." error={errores.contrasena} {...f.enlazar('contrasena')} errorApi={acc.error} />
-              <Select label="Organización" requerido opciones={(orgs.data || []).map((o) => ({ valor: o.id_organizacion, texto: `${o.nombre} — ${o.ruc} (#${o.id_organizacion})` }))} {...f.enlazar('id_organizacion')} errorApi={acc.error} />
+              <Input label="Correo" type="email" maxLength={150} requerido error={errores.correo} {...f.enlazar('correo')}
+                onChange={(e) => f.set('correo', e.target.value.replace(/\s/g, ''))} errorApi={acc.error} />
+              <Input label="Nombre de usuario" requerido maxLength={50} placeholder="Ej. ana.perez" error={errores.nombre_usuario} {...f.enlazar('nombre_usuario')}
+                onChange={(e) => f.set('nombre_usuario', V.filtrarNombreUsuario(e.target.value))} errorApi={acc.error} />
+              <Input label="Nombre visible" requerido maxLength={120} error={errores.nombre_visible} {...f.enlazar('nombre_visible')}
+                onChange={(e) => f.set('nombre_visible', V.filtrarNombreVisible(e.target.value))} errorApi={acc.error} />
+              <CampoClave label="Contraseña inicial" {...f.enlazar('contrasena')} errorApi={acc.error} />
             </div>
+            <Carga estado={orgs}>{(organizaciones) => (
+              <SelectorBuscable label="Organización" placeholder="Elige o busca por nombre o RUC" requerido
+                opciones={[...organizaciones].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { numeric: true }) || String(a.ruc).localeCompare(String(b.ruc)))
+                  .map((o) => ({ valor: o.id_organizacion, texto: `${o.nombre} · RUC ${o.ruc}` }))}
+                {...f.enlazar('id_organizacion')} errorApi={acc.error} />
+            )}</Carga>
+            {!c.roles?.length && <Alerta tipo="aviso">No se pudieron cargar los roles. Actualiza la página antes de crear la cuenta.</Alerta>}
             <CasillasRoles roles={c.roles || []} valor={roles} onCambiar={setRoles} />
             <ErrorApi error={acc.error} ayuda={{ 409: 'Ese usuario o correo ya existe.' }} />
             {acc.ok && !acc.error && <Alerta tipo="exito">Usuario {acc.ok.nombre_usuario} creado.</Alerta>}
-            <Boton type="submit" enviando={acc.enviando} ayudaDeshabilitado="Completa los campos obligatorios, una contraseña de 10 caracteres o más y al menos un rol." disabled={!listo}>Crear usuario</Boton>
+            <Boton type="submit" enviando={acc.enviando} disabled={!listo}>Crear usuario</Boton>
           </form>
         )}</Carga>
       </Seccion>

@@ -59,6 +59,8 @@ CREATE TABLE usuario (
   nombre_visible  NVARCHAR(120) NOT NULL,
   activo          BIT      NOT NULL DEFAULT 1,
   credencial_hash NVARCHAR(255) NOT NULL,
+  version_clave INT NOT NULL CONSTRAINT DF_usuario_version_clave DEFAULT 0,
+  requiere_cambiar_clave BIT NOT NULL CONSTRAINT DF_usuario_requiere_cambiar_clave DEFAULT 0,
   id_organizacion INT NOT NULL,
   CONSTRAINT pk_usuario PRIMARY KEY (id_usuario),
   CONSTRAINT uq_usuario_correo UNIQUE (correo),

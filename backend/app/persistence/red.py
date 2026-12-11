@@ -63,7 +63,8 @@ def listar_conexiones(s, id_org, todos: bool, activas_unidad=None):
         f.append("c.activa = 1 AND c.unidad_capacidad = :u"); p["u"] = activas_unidad
     donde = ("WHERE " + " AND ".join(f)) if f else ""
     filas = s.execute(text(
-        "SELECT c.id_conexion, c.id_centro_origen, c.id_centro_destino, c.capacidad_por_periodo, c.unidad_capacidad, c.activa "
+        "SELECT c.id_conexion, c.id_centro_origen, c.id_centro_destino, c.capacidad_por_periodo, c.unidad_capacidad, c.activa, "
+        "co.nombre AS nombre_centro_origen, cd.nombre AS nombre_centro_destino "
         "FROM conexion_logistica c JOIN centro co ON co.id_centro = c.id_centro_origen JOIN centro cd ON cd.id_centro = c.id_centro_destino "
         f"{donde} ORDER BY co.nombre, cd.nombre, c.id_conexion"), p).mappings().all()
     return [dict(f) for f in filas]

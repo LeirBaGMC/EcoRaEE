@@ -74,7 +74,7 @@ function FilaAcciones({ s, alCambiar }) {
     <div>
       {s.estado_solicitud === 'PENDIENTE' && (
         <div className="acciones">
-          <Input label={`Fecha de recolección de ${s.codigo_solicitud}`} type="date" min={hoyISO()} value={fechaProg} onChange={(e) => setFechaProg(e.target.value)} />
+          <Input label="Fecha de recolección" type="date" min={hoyISO()} value={fechaProg} onChange={(e) => setFechaProg(e.target.value)} />
           <Boton tipo="secundario" className="btn btn-sec btn-chico" disabled={!fechaProg || fechaProg < hoyISO()} enviando={prog.enviando} onClick={async () => { if (await prog.ejecutar(s.id_solicitud, fechaProg)) alCambiar(); }}>Programar</Boton>
         </div>
       )}
@@ -96,16 +96,18 @@ export default function Solicitudes() {
       <Seccion titulo="Solicitudes" ayuda={esCoord ? 'Programa las recolecciones pendientes. Cuando retires los equipos, pulsa «Marcar recolectado».' : undefined}>
         <Select label="Filtrar por estado" value={estado} vacio="Todos" onChange={(e) => { setEstado(e.target.value); setPagina(1); }} opciones={['PENDIENTE', 'PROGRAMADA', 'ATENDIDA'].map((x) => ({ valor: x, texto: texto(x) }))} />
         <Carga estado={lista} vacio="No hay solicitudes.">{(d) => (<>
-          <Tabla titulo="Solicitudes" clave="id_solicitud" filas={d.items} columnas={[
-            { titulo: 'Solicitud', ver: (f) => `${f.codigo_solicitud} (#${f.id_solicitud})` },
-            { titulo: 'Lote', ver: (f) => `#${f.id_lote}` },
+          <Tabla titulo="Solicitudes" className="tabla-solicitudes" clave="id_solicitud" filas={d.items} columnas={[
+            { titulo: 'Solicitud', ver: (f) => <span className="codigo-lote">{f.codigo_solicitud}</span> },
+            { titulo: 'Lote', ver: (f) => <span className="codigo-lote">{f.codigo_lote || `#${f.id_lote}`}</span> },
             { titulo: 'Modalidad', ver: (f) => texto(f.modalidad) },
             { titulo: 'Zona', campo: 'zona_referencial' },
             { titulo: 'Estado', ver: (f) => <Estado valor={f.estado_solicitud} /> },
-            { titulo: 'Fecha de solicitud', ver: (f) => fechaHora(f.fecha_solicitud) },
-            { titulo: 'Recolección programada', ver: (f) => fecha(f.fecha_programada) },
-            { titulo: 'Recolectada', ver: (f) => fecha(f.fecha_ejecucion) },
-            ...(esCoord ? [{ titulo: 'Recolección', ver: (f) => <FilaAcciones s={f} alCambiar={lista.recargar} /> }] : []),
+            { titulo: 'Fechas', ver: (f) => <div className="fechas-solicitud">
+              <span><strong>Solicitud</strong> {fechaHora(f.fecha_solicitud)}</span>
+              {f.fecha_programada && <span><strong>Programada</strong> {fecha(f.fecha_programada)}</span>}
+              {f.fecha_ejecucion && <span><strong>Recolectada</strong> {fecha(f.fecha_ejecucion)}</span>}
+            </div> },
+            ...(esCoord ? [{ titulo: 'Acción', ver: (f) => <FilaAcciones s={f} alCambiar={lista.recargar} /> }] : []),
           ]} />
           <Paginacion pagina={d.pagina} tamano={d.tamano} total={d.total} onCambiar={setPagina} />
         </>)}</Carga>

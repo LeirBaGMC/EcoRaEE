@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { ChevronRight, Search } from 'lucide-react';
+import { ChevronDown, ChevronRight, Search } from 'lucide-react';
 import { errorCampo, normalizar, useDebounce } from '../lib/hooks.js';
 import { texto } from '../lib/format.js';
 import { conTildes } from '../lib/acentos.js';
@@ -100,12 +100,78 @@ export function Select({ label, ayuda, error, errorApi, requerido, opciones = []
   return (
     <Envoltura id={id} label={label} ayuda={ayuda} error={e} requerido={requerido}>
       {permiteBuscar && <input type="search" aria-label={`Buscar en ${label}`} aria-controls={id} placeholder={`Buscar por nombre o código`} value={busqueda} onChange={(ev) => setBusqueda(ev.target.value)} disabled={r.disabled} />}
-      <select {...props(id, ayuda, e)} required={requerido} {...r}>
-        <option value="">{vacio}</option>
-        {fueraFiltro && <optgroup label="Selección actual"><option value={seleccion.valor}>{seleccion.texto}</option></optgroup>}
-        {visibles.map((o) => <option key={o.valor} value={o.valor}>{o.texto}</option>)}
-      </select>
+      <div className={seleccion && !r.multiple ? 'seleccion-legible seleccion-nativa' : undefined}>
+        <select {...props(id, ayuda, e)} required={requerido} {...r}>
+          <option value="">{vacio}</option>
+          {fueraFiltro && <optgroup label="Selección actual"><option value={seleccion.valor}>{seleccion.texto}</option></optgroup>}
+          {visibles.map((o) => <option key={o.valor} value={o.valor}>{o.texto}</option>)}
+        </select>
+        {seleccion && !r.multiple && <>
+          <span className="seleccion-texto" aria-hidden="true">{seleccion.texto}</span>
+          <ChevronDown size={16} aria-hidden="true" />
+        </>}
+      </div>
       {permiteBuscar && busquedaEstable && <small role="status">{visibles.length} coincidencia(s).{fueraFiltro ? ' Se conserva la selección actual.' : ''}</small>}
+    </Envoltura>
+  );
+}
+
+export function SelectorBuscable({ label, ayuda, errorApi, requerido, opciones, placeholder, name, value, onChange, disabled }) {
+  const id = useId();
+  const [abierto, setAbierto] = useState(false);
+  const [consulta, setConsulta] = useState(null);
+  const [activo, setActivo] = useState(-1);
+  const error = errorCampo(errorApi, name);
+  const seleccion = opciones.find((o) => String(o.valor) === String(value));
+  const filtro = normalizar((consulta ?? '').trim());
+  const visibles = filtro ? opciones.filter((o) => normalizar(o.texto).includes(filtro)) : opciones;
+  const cerrar = () => { setAbierto(false); setConsulta(null); setActivo(-1); };
+  const elegir = (opcion) => {
+    onChange({ target: { name, value: String(opcion.valor) } });
+    cerrar();
+  };
+  const teclas = (ev) => {
+    if (ev.key === 'Escape' && abierto) {
+      ev.preventDefault();
+      cerrar();
+    } else if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+      ev.preventDefault();
+      setAbierto(true);
+      if (!visibles.length) return;
+      const siguiente = ev.key === 'ArrowDown' ? (activo + 1) % visibles.length : activo <= 0 ? visibles.length - 1 : activo - 1;
+      setActivo(siguiente);
+      ev.currentTarget.ownerDocument.getElementById(`${id}-op-${siguiente}`)?.scrollIntoView({ block: 'nearest' });
+    } else if (ev.key === 'Enter' && abierto) {
+      ev.preventDefault();
+      if (visibles[activo]) elegir(visibles[activo]);
+    }
+  };
+  return (
+    <Envoltura id={id} label={label} ayuda={ayuda} error={error} requerido={requerido}>
+      <div className={`selector-buscable${seleccion && consulta === null ? ' seleccion-legible' : ''}`}>
+        <input {...props(id, ayuda, error)} role="combobox" aria-required={requerido} aria-autocomplete="list" autoComplete="off"
+          aria-expanded={abierto} aria-controls={abierto ? `${id}-lista` : undefined}
+          aria-activedescendant={abierto && visibles[activo] ? `${id}-op-${activo}` : undefined}
+          name={name} disabled={disabled} placeholder={placeholder} value={consulta ?? seleccion?.texto ?? ''}
+          onFocus={(ev) => { ev.currentTarget.select(); setAbierto(true); }} onClick={() => setAbierto(true)}
+          onBlur={cerrar} onKeyDown={teclas}
+          onChange={(ev) => {
+            setConsulta(ev.target.value);
+            if (seleccion) onChange({ target: { name, value: '' } });
+            setActivo(-1);
+            setAbierto(true);
+          }} />
+        {seleccion && consulta === null && <span className="seleccion-texto" aria-hidden="true">{seleccion.texto}</span>}
+        <ChevronDown size={16} aria-hidden="true" />
+        {abierto && <div className="zona-sugerencias">
+          <ul id={`${id}-lista`} role="listbox" aria-label={label}>
+            {visibles.map((o, i) => <li key={o.valor} id={`${id}-op-${i}`} role="option"
+              aria-selected={String(o.valor) === String(value)} className={i === activo ? 'opcion-activa' : undefined}
+              onMouseDown={(ev) => ev.preventDefault()} onClick={() => elegir(o)}>{o.texto}</li>)}
+          </ul>
+          {!visibles.length && <small role="status">Sin resultados.</small>}
+        </div>}
+      </div>
     </Envoltura>
   );
 }
@@ -129,10 +195,10 @@ export function Estado({ valor }) {
   return <span className={`estado estado-${clase}`}>{texto(v)}</span>;
 }
 
-export function Tabla({ titulo, columnas, filas, clave, vacio = 'No hay registros.' }) {
+export function Tabla({ titulo, columnas, filas, clave, vacio = 'No hay registros.', className = '' }) {
   if (!filas || filas.length === 0) return <Vacio>{vacio}</Vacio>;
   return (
-    <div className="tabla-wrap" tabIndex={0} role="region" aria-label={titulo}>
+    <div className={`tabla-wrap ${className}`.trim()} tabIndex={0} role="region" aria-label={titulo}>
       <table>
         <caption className="solo-lector">{titulo}</caption>
         <thead><tr>{columnas.map((c) => <th key={c.titulo} scope="col" className={c.num ? 'num' : undefined}>{c.titulo}</th>)}</tr></thead>

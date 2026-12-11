@@ -10,7 +10,8 @@ class TestClave(unittest.TestCase):
         du.validar_clave("Clave-Prueba-123")
 
     def test_invalidas(self):
-        for c in ("", "corta1", "sololetrasmuylargas", "12345678901234", None, "a1" * 70):
+        for c in ("", "corta1", "sololetrasmuylargas", "12345678901234", None, "a1" * 70,
+                  "clave-prueba-123", "CLAVE-PRUEBA-123", "Clave-Prueba!", "ClavePrueba123"):
             with self.assertRaises(ReglaNegocioError, msg=str(c)):
                 du.validar_clave(c)
 
