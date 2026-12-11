@@ -6,6 +6,7 @@ import Landing from './landing/Landing.jsx';
 import { Cargando, Pagina } from './components/ui.jsx';
 import Login, { Registro } from './pages/Login.jsx';
 import Inicio from './pages/Inicio.jsx';
+import MatematicasDiscretas from './pages/MatematicasDiscretas.jsx';
 import CambioClaveTemporal from './pages/CambioClaveTemporal.jsx';
 import Icono from './components/Icono.jsx';
 import MenuPerfil from './components/MenuPerfil.jsx';
@@ -22,6 +23,7 @@ import Seguimiento from './pages/Seguimiento.jsx';
 import { Auditoria, Organizaciones, Red, Usuarios } from './pages/Admin.jsx';
 
 const RUTAS = [
+  ['/matematicas-discretas', MatematicasDiscretas],
   ['/', Inicio], ['/dispositivos', Dispositivos], ['/dispositivos/nuevo', DispositivoNuevo], ['/dispositivos/:id', DispositivoDetalle],
   ['/solicitudes', Solicitudes], ['/recepciones', Recepciones],
   ['/movimientos', Movimientos], ['/movimientos/nuevo', MovimientoNuevo], ['/movimientos/:id', MovimientoDetalle],

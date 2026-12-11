@@ -15,6 +15,7 @@ const G = 'GENERADOR', O = 'OPERADOR_CENTRO', T = 'TECNICO_EVALUADOR', C = 'COOR
 // ruta, titulo del menu, roles que la ven, grupo
 export const MENU = [
   { ruta: '/', titulo: 'Inicio', roles: [G, O, T, C, R, B, A], grupo: 'General' },
+  { ruta: '/matematicas-discretas', titulo: 'Matemáticas Discretas', roles: Object.keys(ROLES), grupo: 'General' },
   { ruta: '/dispositivos', titulo: 'Dispositivos', roles: [G, O, T, C, R], grupo: 'Equipos' },
   { ruta: '/solicitudes', titulo: 'Lotes y solicitudes', roles: [G, O, C], grupo: 'Equipos' },
   { ruta: '/recepciones', titulo: 'Recepción en centro', roles: [O], grupo: 'Centro' },
