@@ -4,11 +4,11 @@ import { Admin, Dispositivos, Movimientos as Api } from '../api/endpoints.js';
 import { normalizar, traerTodo, useAccion, useAsync, useDebounce, useForm } from '../lib/hooks.js';
 import { fecha, fechaHora, hoyISO, num, texto, uuid } from '../lib/format.js';
 import { R_, tiene } from '../lib/permisos.js';
-import { Alerta, Boton, Buscador, Carga, Casilla, Datos, ErrorApi, Estado, Input, Paginacion, Pagina, Select, Seccion, Tabla } from '../components/ui.jsx';
+import { Alerta, Boton, Buscador, Carga, Casilla, Datos, ErrorApi, Estado, Input, Paginacion, Pagina, Select, SelectorBuscable, Seccion, Tabla } from '../components/ui.jsx';
 import { ListaEvidencias, SubirEvidencia } from './Evidencias.jsx';
 
 const ESTADOS = ['PROGRAMADO', 'AUTORIZADO', 'EN_TRANSITO', 'CERRADO', 'ANULADO'];
-const TIPOS = [['TRANSFERENCIA', 'Transferencia entre centros'], ['ENVIO_TRATAMIENTO', 'Envio a tratamiento'], ['ENTREGA_BENEFICIARIO', 'Entrega a beneficiario']].map(([valor, t]) => ({ valor, texto: t }));
+const TIPOS = [['TRANSFERENCIA', 'Trasladar entre centros'], ['ENVIO_TRATAMIENTO', 'Enviar a reparación, reciclaje o disposición'], ['ENTREGA_BENEFICIARIO', 'Entregar a una entidad beneficiaria']].map(([valor, t]) => ({ valor, texto: t }));
 
 export function Movimientos() {
   const { usuario } = useAuth();
@@ -64,7 +64,7 @@ export function MovimientoNuevo() {
   };
 
   return (
-    <Pagina titulo="Programar movimiento" ayuda="Elige la conexión y los dispositivos. El sistema reserva capacidad del periodo al programar."
+    <Pagina titulo="Programar movimiento"
       acciones={<a className="btn btn-sec" href="#/movimientos">Volver</a>}>
       {hecho && (
         <Alerta tipo="exito" titulo={hecho.repetido ? 'Ya estaba registrado' : 'Movimiento programado'} accion={<p><a href={`#/movimientos/${hecho.id_movimiento}`}>Abrir {hecho.codigo_movimiento}</a></p>}>
@@ -75,6 +75,8 @@ export function MovimientoNuevo() {
       <Carga estado={base}>{(b) => {
         const con = b.con.find((c) => String(c.id_conexion) === String(f.v.id_conexion));
         const nombre = (id) => b.cen.find((c) => c.id_centro === id)?.nombre || `Centro ${id}`;
+        const origen = (c) => c.nombre_centro_origen || nombre(c.id_centro_origen);
+        const destino = (c) => c.nombre_centro_destino || nombre(c.id_centro_destino);
         const enOrigen = con ? b.disp.filter((d) => d.id_centro === con.id_centro_origen).sort((a, c) => a.codigo_trazabilidad.localeCompare(c.codigo_trazabilidad, 'es')) : [];
         const visibles = enOrigen.filter((d) => normalizar(`${d.codigo_trazabilidad} ${d.marca || ''} ${d.modelo || ''}`).includes(normalizar(busquedaEstable.trim())));
         const unidades = enOrigen.filter((d) => d.id_dispositivo in elegidos).reduce((n, d) => n + (d.tipo_registro === 'GRANEL' ? Number(d.cantidad_unidades || 0) : 1), 0);
@@ -82,15 +84,16 @@ export function MovimientoNuevo() {
           <form onSubmit={(e) => enviar(e, con)} noValidate>
             <Seccion titulo="Ruta y fecha">
               <div className="form-rejilla">
-                <Select label="Conexión (origen a destino)" requerido buscable value={f.v.id_conexion} onChange={(e) => { f.set('id_conexion', e.target.value); setElegidos({}); setBusqueda(''); }}
-                  opciones={b.con.map((c) => ({ valor: c.id_conexion, texto: `${nombre(c.id_centro_origen)} a ${nombre(c.id_centro_destino)} - ${num(c.capacidad_por_periodo)} ${c.unidad_capacidad} por periodo` }))} errorApi={acc.error} name="id_conexion" />
-                <Select label="Tipo de movimiento" requerido vacio="Selecciona..." opciones={TIPOS} {...f.enlazar('tipo_movimiento')} errorApi={acc.error} />
-                <Input label="Fecha planificada de despacho" type="date" min={hoyISO()} requerido {...f.enlazar('fecha_despacho')} errorApi={acc.error} ayuda="La capacidad se mide por mes calendario de esta fecha (propuesta pendiente de validar)." />
+                <Select label="¿Para qué mueves los equipos?" requerido vacio="Selecciona..." opciones={TIPOS} {...f.enlazar('tipo_movimiento')} errorApi={acc.error} />
+                <Input label="Fecha de despacho" type="date" min={hoyISO()} requerido {...f.enlazar('fecha_despacho')} errorApi={acc.error} />
               </div>
+              <SelectorBuscable label="Ruta de origen a destino" placeholder="Elige o busca por centro de origen o destino" requerido
+                value={f.v.id_conexion} onChange={(e) => { f.set('id_conexion', e.target.value); setElegidos({}); setBusqueda(''); }}
+                opciones={b.con.map((c) => ({ valor: c.id_conexion, texto: `${origen(c)} → ${destino(c)}` }))} errorApi={acc.error} name="id_conexion" />
               {con && <p className="nota">La capacidad de esta conexión se mide en {con.unidad_capacidad === 'KG' ? 'kilogramos: se usa el peso despachado de cada registro.' : 'unidades físicas: un individual cuenta como 1 y un granel cuenta por su cantidad de unidades.'} {con.unidad_capacidad === 'UND' && Object.keys(elegidos).length > 0 ? `Selección: ${num(unidades)} UND. El servidor verifica la capacidad disponible del periodo.` : ''}</p>}
             </Seccion>
-            <Seccion titulo={`Dispositivos en el centro de origen (${Object.keys(elegidos).length} elegido(s))`} ayuda="Solo se muestran equipos evaluados o reacondicionados que estan en el centro de origen.">
-              {!con ? <p className="nota">Elige primero la conexión.</p> : enOrigen.length === 0 ? <Alerta tipo="aviso">No hay dispositivos movibles en {nombre(con.id_centro_origen)}.</Alerta> : (
+            <Seccion titulo="Equipos para trasladar" ayuda={con && enOrigen.length ? `Marca los equipos que salen de ${origen(con)}.` : undefined}>
+              {!con ? <p className="nota">Elige una ruta para ver los equipos disponibles.</p> : enOrigen.length === 0 ? <Alerta tipo="aviso">No hay equipos listos para salir de {origen(con)}.</Alerta> : (
                 <><Buscador label="Buscar equipos del origen" placeholder="Código, marca o modelo" value={busqueda} onChange={(ev) => setBusqueda(ev.target.value)} /><div className="lista-check lista-dispositivos">
                   {visibles.map((d) => (
                     <div key={d.id_dispositivo} className="acciones">

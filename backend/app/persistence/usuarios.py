@@ -22,4 +22,5 @@ def cargar_actor(id_usuario: int) -> Optional[Actor]:
         u = s.get(Usuario, id_usuario)
         if u is None or not u.activo:
             return None
-        return Actor(id_usuario=u.id_usuario, roles=roles_de(s, id_usuario), id_organizacion=u.id_organizacion)
+        return Actor(id_usuario=u.id_usuario, roles=roles_de(s, id_usuario), id_organizacion=u.id_organizacion,
+                     version_clave=u.version_clave, requiere_cambiar_clave=u.requiere_cambiar_clave)

@@ -32,6 +32,8 @@ class Usuario(Base):
     nombre_visible: Mapped[str] = mapped_column(String(120))
     activo: Mapped[bool] = mapped_column(Boolean, default=True)
     credencial_hash: Mapped[str] = mapped_column(String(255))
+    version_clave: Mapped[int] = mapped_column(default=0, server_default="0")
+    requiere_cambiar_clave: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     id_organizacion: Mapped[int] = mapped_column(ForeignKey("organizacion.id_organizacion"))
 
 

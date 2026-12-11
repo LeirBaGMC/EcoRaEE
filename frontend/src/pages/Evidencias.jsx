@@ -58,30 +58,69 @@ export function SubirEvidencia({ destino, tipos = TIPOS_EVIDENCIA, tipoInicial, 
 export function ListaEvidencias({ destino, propositoInicial = 'AUDITORIA', refresco }) {
   const [proposito, setProposito] = useState(propositoInicial);
   const [filas, setFilas] = useState(null);
+  const [vista, setVista] = useState(null);
+  const espera = useRef(null);
   const listar = useAccion(async () => { const r = await Api.listar(proposito, destino); setFilas(r); return r; });
-  const abrir = useAccion(async (id) => {
-    const blob = await Api.archivo(id, proposito);
-    const url = URL.createObjectURL(blob);
-    window.open(url, '_blank', 'noopener');
-    setTimeout(() => URL.revokeObjectURL(url), 60000); // el enlace vive en memoria, no se guarda
-    return true;
-  });
+  useEffect(() => () => clearTimeout(espera.current), []);
+  const mostrar = (id) => {
+    clearTimeout(espera.current);
+    setVista(id);
+  };
   return (
     <div>
       <div className="acciones">
-        <Select label="Propósito de la consulta" value={proposito} onChange={(e) => setProposito(e.target.value)} vacio="Selecciona..." opciones={PROPOSITOS} />
+        <Select label="Propósito de la consulta" value={proposito} disabled={listar.enviando} onChange={(e) => { mostrar(null); setFilas(null); setProposito(e.target.value); }} vacio="Selecciona..." opciones={PROPOSITOS} />
         <Boton tipo="secundario" enviando={listar.enviando} onClick={() => listar.ejecutar()} data-refresco={refresco}>Consultar evidencias</Boton>
       </div>
-      <p className="nota">El propósito indica para qué necesitas consultar el documento y se valida junto con tu rol.</p>
-      <ErrorApi error={listar.error || abrir.error} ayuda={{ 403: 'Tu rol o el propósito elegido no permiten ver evidencias.' }} />
+      <ErrorApi error={listar.error} ayuda={{ 403: 'Tu rol o el propósito elegido no permiten ver evidencias.' }} />
       {filas && <Tabla titulo="Evidencias" clave="id_evidencia" filas={filas} vacio="No hay evidencias para este registro." columnas={[
         { titulo: 'Número', ver: (f) => `#${f.id_evidencia}` },
         { titulo: 'Tipo', ver: (f) => texto(f.tipo_evidencia) },
         { titulo: 'Descripción', ver: (f) => f.descripcion || '-' },
         { titulo: 'Fecha', ver: (f) => fechaHora(f.fecha_carga) },
-        { titulo: 'Archivo', ver: (f) => <button type="button" className="btn btn-sec btn-chico btn-icono" disabled={abrir.enviando} title="Ver archivo" aria-label={`Ver archivo de la evidencia ${f.id_evidencia}`} onClick={() => abrir.ejecutar(f.id_evidencia)}><FileText size={18} aria-hidden="true" /></button> },
+        { titulo: 'Archivo', ver: (f) => <button type="button" className="btn btn-sec btn-chico" aria-label={`Vista previa de la evidencia ${f.id_evidencia}`}
+          onPointerEnter={(e) => {
+            if (e.pointerType === 'mouse') espera.current = setTimeout(() => mostrar(f.id_evidencia), 300);
+          }}
+          onPointerLeave={() => clearTimeout(espera.current)}
+          onClick={() => mostrar(f.id_evidencia)}><FileText size={16} aria-hidden="true" /> Vista previa</button> },
       ]} />}
+      {vista !== null && <VistaEvidencia key={`${proposito}:${vista}`} id={vista} proposito={proposito} cerrar={() => mostrar(null)} />}
     </div>
+  );
+}
+
+function VistaEvidencia({ id, proposito, cerrar }) {
+  const [archivo, setArchivo] = useState(null);
+  const [error, setError] = useState(null);
+  useEffect(() => {
+    let vigente = true;
+    let url;
+    Api.archivo(id, proposito).then((blob) => {
+      if (!vigente) return;
+      const tipo = blob.type.toLowerCase();
+      if (!['image/jpeg', 'image/png', 'application/pdf'].includes(tipo)) {
+        setError(new Error('Este archivo no tiene vista previa.'));
+        return;
+      }
+      url = URL.createObjectURL(blob);
+      setArchivo({ url, tipo });
+    }).catch((e) => { if (vigente) setError(e); });
+    return () => {
+      vigente = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [id, proposito]);
+  return (
+    <section className="evidencia-vista" aria-label={`Vista previa de la evidencia ${id}`}
+      onKeyDown={(e) => { if (e.key === 'Escape') cerrar(); }}>
+      <header><strong>Evidencia #{id}</strong><Boton tipo="secundario" onClick={cerrar}>Cerrar</Boton></header>
+      {error && <ErrorApi error={error} />}
+      {!archivo && !error && <p role="status">Cargando vista previa…</p>}
+      {archivo?.tipo.startsWith('image/') && <img src={archivo.url} alt={`Evidencia ${id}`} />}
+      {archivo?.tipo === 'application/pdf' && <iframe src={archivo.url} title={`PDF de la evidencia ${id}`} />}
+      {archivo && <a href={archivo.url} download={`evidencia-${id}.${{ 'image/jpeg': 'jpg', 'image/png': 'png', 'application/pdf': 'pdf' }[archivo.tipo]}`}>Descargar archivo</a>}
+    </section>
   );
 }
 

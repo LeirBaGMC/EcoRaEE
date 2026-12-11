@@ -119,6 +119,6 @@ def listar_solicitudes(sesion, id_org, estado, offset: int, limite: int):
     total = sesion.execute(text(f"SELECT COUNT(*) {base}"), p).scalar()
     filas = sesion.execute(text(
         "SELECT s.id_solicitud, s.codigo_solicitud, s.modalidad, s.estado_solicitud, s.zona_referencial, s.fecha_solicitud, s.id_lote, "
-        "r.fecha_programada, r.fecha_ejecucion "
+        "l.codigo_lote, r.fecha_programada, r.fecha_ejecucion "
         f"{base} ORDER BY s.fecha_solicitud DESC, s.id_solicitud DESC OFFSET :off ROWS FETCH NEXT :n ROWS ONLY"), p).mappings().all()
     return total, [dict(x) for x in filas]

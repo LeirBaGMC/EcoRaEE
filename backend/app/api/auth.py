@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException
 
 from ..services import auth_service
-from .schemas import LoginIn, PerfilOut, TokenOut
-from ..security import Actor, get_current_actor
+from .schemas import CambioClaveIn, LoginIn, PerfilOut, TokenOut
+from ..security import Actor, get_session_actor
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -16,5 +16,10 @@ def login(datos: LoginIn):
 
 
 @router.get("/me", response_model=PerfilOut)
-def perfil(actor: Actor = Depends(get_current_actor)):
+def perfil(actor: Actor = Depends(get_session_actor)):
     return auth_service.perfil(actor)
+
+
+@router.post("/cambiar-clave-temporal", response_model=TokenOut)
+def cambiar_clave_temporal(datos: CambioClaveIn, actor: Actor = Depends(get_session_actor)):
+    return TokenOut(access_token=auth_service.cambiar_clave_temporal(actor, datos.contrasena))

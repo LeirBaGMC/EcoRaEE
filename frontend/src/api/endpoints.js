@@ -6,6 +6,7 @@ const pag = (pagina = 1, tamano = 20, extra = {}) => ({ pagina, tamano, ...extra
 export const Auth = {
   login: (nombre_usuario, contrasena) => api('POST', '/auth/login', { body: { nombre_usuario, contrasena } }),
   yo: () => api('GET', '/auth/me'),
+  cambiarClaveTemporal: (contrasena) => api('POST', '/auth/cambiar-clave-temporal', { body: { contrasena } }),
 };
 
 export const Catalogos = { todos: () => api('GET', '/catalogos') };
@@ -82,6 +83,7 @@ export const Admin = {
   crearUsuario: (b) => api('POST', '/usuarios', { body: b }),
   roles: (id, roles) => api('PUT', `/usuarios/${id}/roles`, { body: { roles } }),
   activo: (id, activo) => api('PUT', `/usuarios/${id}/activo`, { body: { activo } }),
+  claveTemporal: (id) => api('POST', `/usuarios/${id}/clave-temporal`),
   organizaciones: (p, t, tipo_actor) => api('GET', '/organizaciones', { query: pag(p, t, { tipo_actor }) }),
   crearOrganizacion: (b) => api('POST', '/organizaciones', { body: b }),
   centros: () => api('GET', '/centros'),

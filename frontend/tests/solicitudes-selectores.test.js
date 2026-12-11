@@ -10,12 +10,32 @@ const raiz = fileURLToPath(new URL('../', import.meta.url));
 const carpeta = await mkdtemp(`${raiz}node_modules/.auditoria-`);
 await build({stdin:{contents:`export {Select,ErrorApi,Boton} from './src/components/ui.jsx';
  export {AuthProvider,useAuth} from './src/auth/AuthContext.jsx'; export {sesion} from './src/api/client.js';
+ export {catalogos} from './src/lib/catalogos.js';
  export {default as Solicitudes} from './src/pages/Solicitudes.jsx'; export {default as Recepciones} from './src/pages/Recepciones.jsx';`,resolveDir:raiz},
  bundle:true,format:'esm',platform:'node',jsx:'automatic',external:['react','react/jsx-runtime'],
  define:{'import.meta.env.VITE_API_URL':'"http://localhost:8000"','import.meta.env.DEV':'true'},outfile:`${carpeta}/app.mjs`});
 const app = await import(pathToFileURL(`${carpeta}/app.mjs`));
 test.after(async()=>rm(carpeta,{recursive:true,force:true}));
 const respuesta=(data)=>new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json'}});
+
+test('al cambiar al administrador, el catálogo vuelve a cargar los roles', async (t) => {
+  const tokens = [];
+  t.mock.method(globalThis, 'fetch', async (_url, opciones) => {
+    tokens.push(opciones.headers.Authorization);
+    return respuesta(tokens.at(-1) === 'Bearer admin-prueba' ? { roles: ['COORDINADOR_LOGISTICO'] } : {});
+  });
+  try {
+    app.sesion.guardar('operador-prueba');
+    assert.deepEqual(await app.catalogos(), {});
+    app.sesion.borrar();
+    app.sesion.guardar('admin-prueba');
+    assert.deepEqual((await app.catalogos()).roles, ['COORDINADOR_LOGISTICO']);
+    await app.catalogos();
+    assert.deepEqual(tokens, ['Bearer operador-prueba', 'Bearer admin-prueba']);
+  } finally {
+    app.sesion.borrar();
+  }
+});
 
 test('un error y su ayuda idéntica se muestran una sola vez',()=>{
  let vista;
@@ -69,8 +89,27 @@ test('recepción incluye páginas posteriores y excluye recolecciones sin ejecut
  });
  let vista;try{
   await act(async()=>{vista=create(React.createElement(app.Recepciones));});
+  const solicitud=vista.root.findAllByProps({role:'combobox'})[0];
+  assert.equal(solicitud.props['aria-expanded'],false);
+  const peso=vista.root.findByProps({name:'peso_recibido_kg',inputMode:'decimal'});
+  const unidades=vista.root.findByProps({name:'unidades_recibidas',inputMode:'numeric'});
+  act(()=>peso.props.onChange({target:{value:'8,25'}}));
+  act(()=>peso.props.onChange({target:{value:'21321312312321'}}));
+  act(()=>peso.props.onChange({target:{value:'8e2'}}));
+  act(()=>unidades.props.onChange({target:{value:'3'}}));
+  act(()=>unidades.props.onChange({target:{value:'332432432432'}}));
+  act(()=>unidades.props.onChange({target:{value:'3.5'}}));
+  assert.equal(peso.props.value,'8,25');
+  assert.equal(unidades.props.value,'3');
+  act(()=>solicitud.props.onClick());
   const pantalla=JSON.stringify(vista.toJSON());
   assert.match(pantalla,/RECOLECTADA-PAGINA-2/);assert.doesNotMatch(pantalla,/FUTURA/);
   assert.ok(paginas.some(([estado,p])=>estado==='PROGRAMADA'&&p===2));
+  act(()=>solicitud.props.onChange({target:{value:'sin coincidencias'}}));
+  assert.equal(vista.root.findAllByProps({role:'option'}).length,0);
+  act(()=>solicitud.props.onChange({target:{value:'pagina-2'}}));
+  act(()=>vista.root.findByProps({role:'option'}).props.onClick());
+  assert.match(solicitud.props.value,/RECOLECTADA-PAGINA-2/);
+  assert.equal(solicitud.props['aria-expanded'],false);
  }finally{act(()=>vista?.unmount());}
 });

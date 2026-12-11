@@ -39,6 +39,11 @@ export function AuthProvider({ children }) {
     setAviso(null);
   }, []);
 
-  const valor = useMemo(() => ({ usuario, cargando, aviso, entrar, salir }), [usuario, cargando, aviso, entrar, salir]);
+  const cambiarClaveTemporal = useCallback(async (clave) => {
+    const { access_token: token } = await Auth.cambiarClaveTemporal(clave);
+    sesion.guardar(token);
+    setUsuario(await Auth.yo());
+  }, []);
+  const valor = useMemo(() => ({ usuario, cargando, aviso, entrar, salir, cambiarClaveTemporal }), [usuario, cargando, aviso, entrar, salir, cambiarClaveTemporal]);
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }

@@ -1,6 +1,6 @@
 from typing import List, Optional, Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 
 from ..security import Actor, get_current_actor
 from ..services import admin_service as svc
@@ -34,6 +34,12 @@ def cambiar_roles(id_usuario: int, d: RolesIn, actor: Actor = Depends(get_curren
 @router.put("/usuarios/{id_usuario}/activo", response_model=UsuarioOut)
 def cambiar_activo(id_usuario: int, d: ActivoIn, actor: Actor = Depends(get_current_actor)):
     return svc.cambiar_activo(actor, id_usuario, d.activo)
+
+
+@router.post("/usuarios/{id_usuario}/clave-temporal")
+def restablecer_clave(id_usuario: int, response: Response, actor: Actor = Depends(get_current_actor)):
+    response.headers["Cache-Control"] = "no-store"
+    return {"clave_temporal": svc.restablecer_clave(actor, id_usuario)}
 
 
 @router.post("/organizaciones", response_model=OrganizacionOut, status_code=201)

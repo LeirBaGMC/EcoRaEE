@@ -129,14 +129,14 @@ function Evaluar({ id, alTerminar }) {
     if (r) { f.reiniciar(); alTerminar(); }
   };
   return (
-    <Seccion titulo="Registrar evaluación técnica" ayuda="Solo el técnico evaluador clasifica. Una reevaluacion no se permite mientras el dispositivo tenga un movimiento activo.">
+    <Seccion titulo="Registrar evaluación técnica" ayuda="Prueba el equipo y registra lo que encontraste.">
       <Carga estado={cat}>{(c) => (
         <form onSubmit={enviar} noValidate>
           <div className="form-rejilla">
-            <Select label="Condición constatada" requerido opciones={CONDICIONES} {...f.enlazar('condicion_constatada')} errorApi={acc.error} />
+            <Select label="Condición del equipo" requerido opciones={CONDICIONES} {...f.enlazar('condicion_constatada')} errorApi={acc.error} />
             <Select label="Clasificación técnica" requerido opciones={c.clasificaciones.map((x) => ({ valor: x.id_clasificacion, texto: `${texto(x.nombre_clasificacion)}${x.permite_asignacion ? '' : ' (no se asigna a beneficiarios)'}` }))} {...f.enlazar('id_clasificacion')} errorApi={acc.error} />
           </div>
-          <Area label="Diagnóstico" requerido maxLength={2000} ayuda="Describe lo que encontraste, por ejemplo: pantalla rota, batería hinchada." error={errDiag} {...f.enlazar('diagnostico')} errorApi={acc.error} />
+          <Area label="Diagnóstico" requerido maxLength={2000} placeholder="Ej. No enciende con un cable en buen estado." error={errDiag} {...f.enlazar('diagnostico')} errorApi={acc.error} />
           <ErrorApi error={acc.error} ayuda={{ 409: 'Si hay un movimiento programado o autorizado, anulalo primero desde Movimientos.' }} />
           {acc.ok && !acc.error && <Alerta tipo="exito">Evaluacion {acc.ok.nro_evaluacion} guardada. Clasificacion {texto(acc.ok.clasificacion)}, estado {texto(acc.ok.estado_actual)}.</Alerta>}
           <Boton type="submit" enviando={acc.enviando} disabled={!f.v.id_clasificacion || !f.v.diagnostico.trim() || !!errDiag}>Guardar evaluación</Boton>
@@ -155,6 +155,7 @@ export function DispositivoDetalle({ params }) {
   const recargar = () => { det.recargar(); hist.recargar(); cierre.recargar(); };
   return (
     <Pagina titulo={`Dispositivo ${det.data?.codigo_trazabilidad || id}`} acciones={<a className="btn btn-sec" href="#/dispositivos">Volver al listado</a>}>
+      {tiene(usuario, R_.T) && det.data && ['RECIBIDO', 'EVALUADO'].includes(det.data.estado_actual) && <Evaluar id={id} alTerminar={recargar} />}
       <Seccion titulo="Datos">
         <Carga estado={det}>{(d) => (<>
           <Datos pares={[
@@ -180,7 +181,7 @@ export function DispositivoDetalle({ params }) {
         ]} />
         {det.data.ultimo_tratamiento.resultado === 'FALLIDO' && <p className="nota">El último intento terminó como fallido. El estado del dispositivo puede seguir En tratamiento; esto no significa que ese intento siga en curso. Un reacondicionador puede iniciar un nuevo intento compatible con la clasificación si no existe otro tratamiento en curso.</p>}
       </Seccion>}
-      <Seccion titulo="Historial de estados" ayuda="Historial de negocio, en orden. No incluye los registros tecnicos del sistema.">
+      <Seccion titulo="Historial de estados">
         <Carga estado={hist} vacio="Sin cambios de estado todavia.">{(h) => (
           <ol className="linea-tiempo">{h.map((x) => (
             <li key={x.nro_cambio}><strong>{x.estado_anterior ? `${texto(x.estado_anterior)} a ` : 'Inicio: '}{texto(x.estado_nuevo)}</strong>
@@ -191,9 +192,8 @@ export function DispositivoDetalle({ params }) {
       <Seccion titulo="Cierre de trazabilidad">
         <Carga estado={cierre}>{(c) => (c
           ? <><Datos pares={[['Destino final', texto(c.destino_final)], ['Fecha confirmada', fecha(c.fecha_confirmacion)], ['Cierre', c.id_cierre]]} />{tiene(usuario, R_.C, R_.T, R_.R, R_.A) && <a href={`#/evidencias?destino=id_cierre&id=${c.id_cierre}`}>Consultar evidencias del cierre</a>}</>
-          : <><p className="nota">Todavía no se ha cerrado. Se requiere un tratamiento terminado con resultado exitoso o una asignación cuya entrega haya confirmado la entidad beneficiaria. La fecha de confirmación debe ser igual o posterior al destino y no puede ser futura.</p>{tiene(usuario, R_.C) && <a href={`#/cierres?dispositivo=${id}`}>Revisar requisitos de cierre</a>}</>)}</Carga>
+          : <><p className="nota">Cierre pendiente.</p>{tiene(usuario, R_.C) && <a href={`#/cierres?dispositivo=${id}`}>Revisar requisitos de cierre</a>}</>)}</Carga>
       </Seccion>
-      {tiene(usuario, R_.T) && det.data && ['RECIBIDO', 'EVALUADO'].includes(det.data.estado_actual) && <Evaluar id={id} alTerminar={recargar} />}
     </Pagina>
   );
 }
