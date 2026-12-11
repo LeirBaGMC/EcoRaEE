@@ -1,0 +1,11 @@
+.campus-controles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 1rem; }
+.campus-controles label { display: grid; gap: .35rem; }
+.campus-controles select { width: 100%; }
+.campus-acciones, .campus-leyenda { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1rem 0; }
+.campus-mapa { display: block; width: 100%; max-width: 920px; height: auto; border-radius: .75rem; background: #0d1e27; }
+.campus-leyenda { list-style: none; padding: 0; }
+.campus-leyenda i { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .35rem; border: 1px solid #47606b; }
+.campus-cruce { background: #6eaaff; }
+.campus-ruta { background: #70e8bd; }
+.campus-camion { background: #ffcf7b; }
+
