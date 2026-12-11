@@ -22,6 +22,12 @@ def _todos(actor: Actor) -> bool:
     return "ADMINISTRADOR" in actor.roles
 
 
+def centros_para_escenario(actor: Actor, unidad: str) -> list:
+    exigir_permiso(actor.roles, "escenario:gestionar")
+    with transaccion() as s:
+        return repo.centros_para_escenario(s, actor.id_organizacion, unidad)
+
+
 def crear_escenario(actor: Actor, nombre: str, inicio: date, fin: date, unidad: str, nodos: List[dict],
                     conexiones: Optional[List[dict]]) -> dict:
     exigir_permiso(actor.roles, "escenario:gestionar")

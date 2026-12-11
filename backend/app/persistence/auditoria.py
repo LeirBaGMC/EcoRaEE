@@ -27,3 +27,9 @@ def listar(sesion, tabla, clave, offset: int, limite: int):
         f"SELECT id_auditoria, tabla_afectada, operacion, clave_registro, valor_anterior, valor_nuevo, fecha_hora, id_usuario "
         f"FROM auditoria_cambio {donde} ORDER BY id_auditoria DESC OFFSET :off ROWS FETCH NEXT :n ROWS ONLY"), params).mappings().all()
     return total, [dict(f) for f in filas]
+
+
+def listar_tablas(sesion) -> list[str]:
+    return sesion.execute(text(
+        "SELECT DISTINCT tabla_afectada FROM auditoria_cambio ORDER BY tabla_afectada"
+    )).scalars().all()

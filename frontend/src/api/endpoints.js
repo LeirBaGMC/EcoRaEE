@@ -60,6 +60,7 @@ export const Evidencias = {
 };
 
 export const Escenarios = {
+  centrosDisponibles: (unidad) => api('GET', '/escenarios/centros-disponibles', { query: { unidad } }),
   listar: (p, t) => api('GET', '/escenarios', { query: pag(p, t) }),
   crear: (b) => api('POST', '/escenarios', { body: b }),
   obtener: (id) => api('GET', `/escenarios/${id}`),
@@ -92,4 +93,5 @@ export const Admin = {
   crearConexion: (b) => api('POST', '/conexiones', { body: b }),
   capacidadConexion: (id, capacidad_por_periodo) => api('PUT', `/conexiones/${id}/capacidad`, { body: { capacidad_por_periodo } }),
   auditoria: (p, t, tabla, clave) => api('GET', '/auditoria', { query: pag(p, t, { tabla, clave }) }),
+  tablasAuditoria: () => api('GET', '/auditoria/tablas'),
 };

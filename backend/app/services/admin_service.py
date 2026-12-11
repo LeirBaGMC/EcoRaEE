@@ -228,6 +228,12 @@ def catalogos(actor: Actor) -> dict:
     return c
 
 
+def listar_tablas_auditoria(actor: Actor) -> list[str]:
+    exigir_permiso(actor.roles, "auditoria:ver")
+    with transaccion() as s:
+        return auditoria.listar_tablas(s)
+
+
 def listar_auditoria(actor: Actor, pagina: int, tamano: int, tabla: Optional[str], clave: Optional[str]) -> dict:
     exigir_permiso(actor.roles, "auditoria:ver")
     off = _paginar(pagina, tamano)

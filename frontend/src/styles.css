@@ -332,8 +332,15 @@ td.num, th.num { font-variant-numeric: tabular-nums; }
   .lateral-velo { display: none; }
   .menu-btn { display: none; }
   .menu-escritorio.btn { display: inline-flex; flex: none; padding: .55rem; }
-  .app-lateral-retraido { grid-template-columns: minmax(0, 1fr); }
-  .app-lateral-retraido > .lateral { display: none; }
+  .app-lateral-retraido { grid-template-columns: 4rem minmax(0, 1fr); }
+  .app-lateral-retraido > .lateral { padding-inline: .45rem; scrollbar-width: thin; }
+  .app-lateral-retraido .menu-cabecera { justify-content: center; }
+  .app-lateral-retraido .menu-cabecera .marca { display: none; }
+  .app-lateral-retraido .menu-escritorio.btn { padding: .25rem; border-color: transparent; background: transparent; }
+  .app-lateral-retraido .lateral h2, .app-lateral-retraido .menu-etiqueta { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+  .app-lateral-retraido .lateral nav > div + div { border-top: 1px solid var(--linea); margin-top: .45rem; padding-top: .45rem; }
+  .app-lateral-retraido .lateral li a { justify-content: center; padding-inline: .35rem; }
+  .app-lateral-retraido .lateral li a:hover { transform: none; }
   .menu-cerrar { display: none; }
   table { font-size: .86rem; }
   .acceso-pagina { --lado: 44%; display: grid; grid-template-columns: minmax(0, 1fr) var(--lado); }

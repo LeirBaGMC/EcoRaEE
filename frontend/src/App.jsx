@@ -10,7 +10,7 @@ import CambioClaveTemporal from './pages/CambioClaveTemporal.jsx';
 import Icono from './components/Icono.jsx';
 import MenuPerfil from './components/MenuPerfil.jsx';
 import ConsultaGlobal from './pages/ConsultaGlobal.jsx';
-import { Leaf, Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
+import { Leaf, Menu, PanelLeftClose, X } from 'lucide-react';
 import { DispositivoDetalle, DispositivoNuevo, Dispositivos } from './pages/Dispositivos.jsx';
 import Solicitudes from './pages/Solicitudes.jsx';
 import Recepciones from './pages/Recepciones.jsx';
@@ -130,6 +130,13 @@ export default function App() {
       <div ref={menu} className={`lateral${menuAbierto ? ' abierto' : ''}`} role={menuAbierto ? 'dialog' : undefined} aria-modal={menuAbierto || undefined} aria-label={menuAbierto ? 'Menú principal' : undefined} id="menu-lateral" tabIndex={-1}>
         <div className="menu-cabecera">
           <a className="marca" href="#/" aria-label="EcoRAEE, inicio" onClick={() => setMenuAbierto(false)}><span className="marca-simbolo"><Leaf size={18} /></span>EcoRAEE</a>
+          <button type="button" className="btn btn-sec menu-escritorio" aria-label={lateralRetraido ? 'Expandir menú lateral' : 'Retraer menú lateral'}
+            title={lateralRetraido ? 'Expandir menú lateral' : 'Retraer menú lateral'} aria-expanded={!lateralRetraido} aria-controls="menu-lateral"
+            onClick={() => setLateralRetraido((x) => !x)}>
+            {lateralRetraido
+              ? <span className="marca-simbolo" aria-hidden="true"><Leaf size={18} /></span>
+              : <PanelLeftClose size={19} aria-hidden="true" />}
+          </button>
           <button type="button" className="btn btn-sec menu-cerrar" aria-label="Cerrar menú" onClick={() => setMenuAbierto(false)}><X size={20} aria-hidden="true" /></button>
         </div>
         <nav aria-label="Principal">
@@ -140,7 +147,7 @@ export default function App() {
             <div key={g}>
               <h2>{g}</h2>
               <ul>{items.map((m) => (
-                <li key={m.ruta}><a href={`#${m.ruta}`} onClick={() => setMenuAbierto(false)} aria-current={(m.ruta === '/' ? path === '/' : path === m.ruta || path.startsWith(`${m.ruta}/`)) ? 'page' : undefined}><Icono ruta={m.ruta} /><span>{m.titulo}</span></a></li>
+                <li key={m.ruta}><a href={`#${m.ruta}`} title={lateralRetraido ? m.titulo : undefined} onClick={() => setMenuAbierto(false)} aria-current={(m.ruta === '/' ? path === '/' : path === m.ruta || path.startsWith(`${m.ruta}/`)) ? 'page' : undefined}><Icono ruta={m.ruta} /><span className="menu-etiqueta">{m.titulo}</span></a></li>
               ))}</ul>
             </div>
           );
@@ -150,11 +157,6 @@ export default function App() {
       <div className="cuerpo" inert={menuAbierto ? '' : undefined} aria-hidden={menuAbierto || undefined}>
         <div className="barra">
           <button ref={abrirMenu} type="button" className="btn btn-sec menu-btn" aria-label="Abrir menú" aria-expanded={menuAbierto} aria-controls="menu-lateral" onClick={() => setMenuAbierto((x) => !x)}><Menu size={20} aria-hidden="true" /></button>
-          <button type="button" className="btn btn-sec menu-escritorio" aria-label={lateralRetraido ? 'Mostrar menú lateral' : 'Retraer menú lateral'}
-            title={lateralRetraido ? 'Mostrar menú lateral' : 'Retraer menú lateral'} aria-expanded={!lateralRetraido} aria-controls="menu-lateral"
-            onClick={() => setLateralRetraido((x) => !x)}>
-            {lateralRetraido ? <PanelLeftOpen size={19} aria-hidden="true" /> : <PanelLeftClose size={19} aria-hidden="true" />}
-          </button>
           <div className="ubicacion-barra">Espacio de trabajo <span>/</span> <strong>{MENU.find(m => m.ruta === hallada?.base)?.titulo || 'Detalle'}</strong></div>
           <MenuPerfil nombre={usuario.nombre_visible} detalle={usuario.roles.map((r) => ROLES[r] || r).join(', ')} alSalir={() => salir()} />
         </div>
