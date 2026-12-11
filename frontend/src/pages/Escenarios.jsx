@@ -34,8 +34,8 @@ export function Escenarios() {
 }
 
 export function EscenarioNuevo() {
-  const centros = useAsync(Admin.centros, []);
   const f = useForm({ nombre: '', fecha_inicio_periodo: '', fecha_fin_periodo: '', unidad_flujo: 'UND' });
+  const centros = useAsync(() => Api.centrosDisponibles(f.v.unidad_flujo), [f.v.unidad_flujo]);
   const [nodos, setNodos] = useState({}); // id_centro -> {rol_nodo, oferta, demanda}
   const acc = useAccion(Api.crear);
   const [hecho, setHecho] = useState(null);
@@ -65,7 +65,10 @@ export function EscenarioNuevo() {
           <Seccion titulo="Datos del escenario">
             <div className="form-rejilla">
               <Input label="Nombre" requerido maxLength={120} error={V.siEscrito(f.v.nombre, V.textoLibre)} {...f.enlazar('nombre')} errorApi={acc.error} />
-              <Select label="Unidad de flujo" requerido vacio="Selecciona..." opciones={[{ valor: 'UND', texto: 'Unidades (UND)' }, { valor: 'KG', texto: 'Kilogramos (KG)' }]} {...f.enlazar('unidad_flujo')} errorApi={acc.error} />
+              <Select label="Unidad de flujo" requerido opciones={[{ valor: 'UND', texto: 'Unidades (UND)' }, { valor: 'KG', texto: 'Kilogramos (KG)' }]} {...f.enlazar('unidad_flujo')} onChange={(e) => {
+                f.set('unidad_flujo', e.target.value);
+                setNodos({});
+              }} errorApi={acc.error} />
               <Input label="Inicio del periodo" type="date" requerido {...f.enlazar('fecha_inicio_periodo')} errorApi={acc.error} />
               <Input label="Fin del periodo" type="date" min={f.v.fecha_inicio_periodo} requerido {...f.enlazar('fecha_fin_periodo')} errorApi={acc.error} />
             </div>

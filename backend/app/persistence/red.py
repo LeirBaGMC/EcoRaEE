@@ -39,6 +39,19 @@ def listar_centros(s, id_org, todos: bool):
     return [dict(f) for f in filas]
 
 
+def centros_para_escenario(s, id_org, unidad):
+    filas = s.execute(text(
+        "SELECT d.id_centro, d.codigo_centro, d.nombre FROM centro d "
+        "WHERE d.id_organizacion = :org OR EXISTS ("
+        "SELECT 1 FROM conexion_logistica c JOIN centro vecino ON "
+        "((c.id_centro_origen = d.id_centro AND c.id_centro_destino = vecino.id_centro) OR "
+        "(c.id_centro_destino = d.id_centro AND c.id_centro_origen = vecino.id_centro)) "
+        "WHERE vecino.id_organizacion = :org AND c.activa = 1 AND c.unidad_capacidad = :unidad) "
+        "ORDER BY d.nombre, d.id_centro"
+    ), {"org": id_org, "unidad": unidad}).mappings().all()
+    return [dict(f) for f in filas]
+
+
 def crear_conexion(s, origen, destino, capacidad, unidad) -> int:
     return s.execute(text("INSERT INTO conexion_logistica (id_centro_origen, id_centro_destino, capacidad_por_periodo, unidad_capacidad) "
                           "OUTPUT INSERTED.id_conexion VALUES (:o, :d, :c, :u)"),

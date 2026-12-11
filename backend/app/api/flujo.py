@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Literal
 
 from fastapi import APIRouter, Depends, Query
 
@@ -20,6 +20,11 @@ def crear(datos: EscenarioIn, actor: Actor = Depends(get_current_actor)):
 @router.get("", response_model=EscenariosPagina)
 def listar(pagina: int = Query(1, ge=1), tamano: int = Query(20, ge=1, le=100), actor: Actor = Depends(get_current_actor)):
     return svc.listar_escenarios(actor, pagina, tamano)
+
+
+@router.get("/centros-disponibles")
+def centros_disponibles(unidad: Literal["UND", "KG"], actor: Actor = Depends(get_current_actor)):
+    return svc.centros_para_escenario(actor, unidad)
 
 
 @router.get("/{id_escenario}", response_model=EscenarioDetalle)

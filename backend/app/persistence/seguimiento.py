@@ -104,7 +104,10 @@ def listar(s, id_org, todos: bool, solo_abiertas: bool, offset, limite):
     p = {"o": id_org, "todos": 1 if todos else 0, "off": offset, "n": limite}
     total = s.execute(text(f"SELECT COUNT(*) FROM alerta a WHERE {_VISIBLE}{extra}"), p).scalar()
     filas = s.execute(text("SELECT a.id_alerta, a.tipo_alerta, a.severidad, a.mensaje, a.fecha_generacion, a.fecha_atencion, "
-                           "a.id_centro, a.id_conexion, a.id_dispositivo FROM alerta a "
+                           "a.id_centro, a.id_conexion, a.id_dispositivo, m.id_movimiento FROM alerta a "
+                           "LEFT JOIN movimiento m ON m.id_conexion = a.id_conexion "
+                           "AND a.tipo_alerta IN ('EVIDENCIA_FALTANTE', 'TIEMPO_EXCEDIDO') "
+                           "AND CHARINDEX(CONCAT('Movimiento ', m.codigo_movimiento, ' '), a.mensaje) = 1 "
                            f"WHERE {_VISIBLE}{extra} ORDER BY a.id_alerta DESC OFFSET :off ROWS FETCH NEXT :n ROWS ONLY"), p).mappings().all()
     return total, [dict(f) for f in filas]
 

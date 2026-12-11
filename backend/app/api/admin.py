@@ -87,3 +87,8 @@ def catalogos(actor: Actor = Depends(get_current_actor)):
 def auditoria(pagina: int = Query(1, ge=1), tamano: int = Query(20, ge=1, le=100), tabla: Optional[str] = None,
               clave: Optional[str] = None, actor: Actor = Depends(get_current_actor)):
     return svc.listar_auditoria(actor, pagina, tamano, tabla, clave)
+
+
+@router.get("/auditoria/tablas", response_model=List[str])
+def tablas_auditoria(actor: Actor = Depends(get_current_actor)):
+    return svc.listar_tablas_auditoria(actor)

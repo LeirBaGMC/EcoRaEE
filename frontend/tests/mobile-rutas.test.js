@@ -136,10 +136,15 @@ test('el grafo conserva tamaño legible y sus controles amplían hasta 200 por c
 });
 
 test('centros de escenario se ordenan, se buscan y ofrecen campos etiquetados para el papel y oferta', async (t) => {
-  t.mock.method(globalThis, 'fetch', async () => json([
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    const peticion = new URL(url);
+    assert.equal(peticion.pathname, '/escenarios/centros-disponibles');
+    assert.equal(peticion.searchParams.get('unidad'), 'UND');
+    return json([
     { id_centro: 2, nombre: 'Zamora', codigo_centro: 'ZAM' },
     { id_centro: 1, nombre: 'Ambato', codigo_centro: 'AMB' },
-  ]));
+    ]);
+  });
   let vista;
   try {
     await act(async () => { vista = create(React.createElement(app.EscenarioNuevo)); });

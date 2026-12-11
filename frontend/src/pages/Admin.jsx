@@ -289,24 +289,31 @@ function ResumenCambio({ antes, despues }) {
   );
 }
 
+const nombreTablaAuditoria = (tabla) => tabla === 'cierre_trazabilidad' ? 'Cierre de trazabilidad' : texto(tabla);
+
 export function Auditoria() {
   const [pagina, setPagina] = useState(1);
   const f = useForm({ tabla: '', clave: '' });
   const [filtro, setFiltro] = useState({ tabla: '', clave: '' });
   const lista = useAsync(() => Admin.auditoria(pagina, 20, filtro.tabla || undefined, filtro.clave || undefined), [pagina, filtro]);
+  const tablas = useAsync(Admin.tablasAuditoria, []);
   return (
     <Pagina titulo="Auditoría" ayuda="Cambios registrados por el sistema. Los datos sensibles, como contrasenas, nunca aparecen.">
       <Seccion titulo="Filtros">
         <form className="acciones" onSubmit={(e) => { e.preventDefault(); setPagina(1); setFiltro({ tabla: f.v.tabla.trim(), clave: f.v.clave.trim() }); }}>
-          <Input label="Tabla (ej. usuario, movimiento)" {...f.enlazar('tabla')} />
-          <Input label="Clave del registro (número)" {...f.enlazar('clave')} />
+          <Carga estado={tablas}>{(nombres) => (
+            <SelectorBuscable label="Tipo de registro" placeholder="Busca un tipo de registro"
+              opciones={[{ valor: '', texto: 'Todos los tipos' }, ...nombres.map((tabla) => ({ valor: tabla, texto: nombreTablaAuditoria(tabla) }))
+                .sort((a, b) => a.texto.localeCompare(b.texto, 'es'))]} {...f.enlazar('tabla')} />
+          )}</Carga>
+          <Input label="Clave del registro" placeholder="Opcional" {...f.enlazar('clave')} />
           <Boton type="submit" tipo="secundario">Filtrar</Boton>
         </form>
       </Seccion>
       <Seccion titulo="Registros">
         <Carga estado={lista} vacio="No hay registros con ese filtro.">{(d) => (<>
           <Tabla titulo="Auditoría" clave="id_auditoria" filas={d.items} columnas={[
-            { titulo: 'Fecha', ver: (x) => fechaHora(x.fecha_hora) }, { titulo: 'Tabla', campo: 'tabla_afectada' }, { titulo: 'Operación', campo: 'operacion' }, { titulo: 'Registro', campo: 'clave_registro' }, { titulo: 'Usuario', ver: (x) => `#${x.id_usuario}` },
+            { titulo: 'Fecha', ver: (x) => fechaHora(x.fecha_hora) }, { titulo: 'Tipo de registro', ver: (x) => nombreTablaAuditoria(x.tabla_afectada) }, { titulo: 'Operación', campo: 'operacion' }, { titulo: 'Registro', campo: 'clave_registro' }, { titulo: 'Usuario', ver: (x) => `#${x.id_usuario}` },
             { titulo: 'Detalle', ver: (x) => <ResumenCambio antes={x.valor_anterior} despues={x.valor_nuevo} /> },
           ]} />
           <Paginacion pagina={d.pagina} tamano={d.tamano} total={d.total} onCambiar={setPagina} />

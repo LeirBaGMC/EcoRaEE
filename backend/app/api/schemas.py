@@ -518,6 +518,7 @@ class AlertaOut(BaseModel):
     id_centro: Optional[int] = None
     id_conexion: Optional[int] = None
     id_dispositivo: Optional[int] = None
+    id_movimiento: Optional[int] = None
 
 
 class AlertasPagina(BaseModel):
