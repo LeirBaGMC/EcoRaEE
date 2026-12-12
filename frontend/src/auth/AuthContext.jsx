@@ -19,10 +19,10 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    onSesionVencida(() => salir('Tu sesion vencio o fue cerrada. Ingresa de nuevo.'));
+    onSesionVencida(() => salir('Vuelve a iniciar sesión para continuar.'));
     if (!sesion.token()) return;
     Auth.yo().then(setUsuario).catch((e) => {
-      if (e.status !== 401) setAviso(e.message);
+      if (e.status !== 401) setAviso('Vuelve a iniciar sesión para continuar.');
       sesion.borrar();
     }).finally(() => setCargando(false));
   }, [salir]);

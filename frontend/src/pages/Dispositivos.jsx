@@ -108,7 +108,7 @@ export function DispositivoNuevo() {
               </>}
             </div>
             {!granel && <p className="nota">EcoRAEE genera el número de serie automáticamente al guardar.</p>}
-            <ErrorApi error={acc.error} ayuda={{ 409: 'Revisa el listado de dispositivos antes de volver a registrar.' }} />
+            <ErrorApi error={acc.error} />
             {requisitos.length > 0 && <p className="nota" role="status">Para registrar: {requisitos.join('; ')}.</p>}
             <Boton type="submit" enviando={acc.enviando} disabled={requisitos.length > 0}>Guardar dispositivo</Boton>
           </form>
@@ -137,7 +137,7 @@ function Evaluar({ id, alTerminar }) {
             <Select label="Clasificación técnica" requerido opciones={c.clasificaciones.map((x) => ({ valor: x.id_clasificacion, texto: `${texto(x.nombre_clasificacion)}${x.permite_asignacion ? '' : ' (no se asigna a beneficiarios)'}` }))} {...f.enlazar('id_clasificacion')} errorApi={acc.error} />
           </div>
           <Area label="Diagnóstico" requerido maxLength={2000} placeholder="Ej. No enciende con un cable en buen estado." error={errDiag} {...f.enlazar('diagnostico')} errorApi={acc.error} />
-          <ErrorApi error={acc.error} ayuda={{ 409: 'Si hay un movimiento programado o autorizado, anulalo primero desde Movimientos.' }} />
+          <ErrorApi error={acc.error} />
           {acc.ok && !acc.error && <Alerta tipo="exito">Evaluacion {acc.ok.nro_evaluacion} guardada. Clasificacion {texto(acc.ok.clasificacion)}, estado {texto(acc.ok.estado_actual)}.</Alerta>}
           <Boton type="submit" enviando={acc.enviando} disabled={!f.v.id_clasificacion || !f.v.diagnostico.trim() || !!errDiag}>Guardar evaluación</Boton>
         </form>

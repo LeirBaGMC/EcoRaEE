@@ -67,7 +67,7 @@ export default function Login() {
             accion={<button type="button" className="campo-ojo" aria-label={verClave ? 'Ocultar contraseña' : 'Mostrar contraseña'} onClick={() => setVerClave((x) => !x)}><OjoIcono size={19} /></button>}
           />
           <label className="campo campo-check"><input type="checkbox" checked={verClave} onChange={(e) => setVerClave(e.target.checked)} /> Mostrar contraseña</label>
-          <ErrorApi error={acc.error} ayuda={{ 401: 'Revisa usuario y contraseña. Si sigues sin entrar, pide ayuda al administrador.' }} />
+          <ErrorApi error={acc.error} />
           <Boton type="submit" enviando={acc.enviando} disabled={!f.v.nombre || !f.v.clave}>Ingresar <ArrowRight size={18} /></Boton>
         </form>
         <p className="login-separador"><span>¿Aún no tienes cuenta? <a href="#/registro">Regístrate</a></span></p>

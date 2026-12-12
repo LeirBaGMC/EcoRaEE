@@ -46,7 +46,7 @@ export default function Recepciones() {
                   onChange={({ target }) => { if (UNIDADES_EDITABLES.test(target.value) && Number(target.value) <= MAX_UNIDADES) f.set('unidades_recibidas', target.value); }} />
               </div>
               <Casilla label="Todo llego conforme" checked={f.v.conforme} onChange={(e) => f.set('conforme', e.target.checked)} />
-              <ErrorApi error={acc.error} ayuda={{ 409: 'Esta solicitud ya fue recibida o cambio de estado.' }} />
+              <ErrorApi error={acc.error} />
               <Boton type="submit" enviando={acc.enviando} disabled={!puedeRegistrar}>Registrar recepción</Boton>
             </form>
           )}</Carga>

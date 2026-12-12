@@ -93,7 +93,7 @@ export function EscenarioNuevo() {
             {faltaRol && <Alerta tipo="aviso">Marca al menos un centro como Fuente y otro como Sumidero.</Alerta>}
             {faltaPapel && <Alerta tipo="aviso">Selecciona el papel de cada centro incluido.</Alerta>}
           </Seccion>
-          <ErrorApi error={acc.error} ayuda={{ 422: 'Revisa el periodo, que haya fuente y sumidero, y que los centros esten en tu alcance.' }} />
+          <ErrorApi error={acc.error} />
           <Boton type="submit" enviando={acc.enviando} disabled={Object.keys(nodos).length < 2 || faltaRol || faltaPapel || !f.v.nombre.trim() || !!V.siEscrito(f.v.nombre, V.textoLibre) || !f.v.fecha_inicio_periodo || !f.v.fecha_fin_periodo}>Crear escenario</Boton>
         </form>
       )}</Carga>
@@ -169,7 +169,7 @@ export function EscenarioDetalle({ params }) {
         <Seccion titulo={e.nombre} acciones={puedeOperar && e.estado_escenario !== 'ARCHIVADO' && (
           <Boton tipo="secundario" enviando={estado.enviando} onClick={() => estado.ejecutar(e.estado_escenario === 'VIGENTE' ? 'ARCHIVADO' : 'VIGENTE')}>{e.estado_escenario === 'VIGENTE' ? 'Archivar' : 'Marcar vigente'}</Boton>)}>
           <Datos pares={[['Estado', <Estado key="s" valor={e.estado_escenario} />], ['Unidad', e.unidad_flujo], ['Periodo', `${fecha(e.fecha_inicio_periodo)} a ${fecha(e.fecha_fin_periodo)}`], ['Centros', e.nodos.length], ['Conexiones', e.conexiones.length]]} />
-          <ErrorApi error={estado.error} ayuda={{ 409: 'Un escenario archivado no cambia de estado.' }} />
+          <ErrorApi error={estado.error} />
         </Seccion>
         <Seccion titulo="Calcular flujo máximo y corte mínimo">
           <Alerta titulo="Cómo comparar los algoritmos">Edmonds-Karp y Ford-Fulkerson deben dar el mismo flujo máximo si usan los mismos datos. Puede cambiar el reparto entre conexiones. Cada cálculo guarda una ejecución; para revisar un resultado, ábrelo en el historial.</Alerta>

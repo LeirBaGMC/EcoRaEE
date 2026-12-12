@@ -79,7 +79,7 @@ function FilaAcciones({ s, alCambiar }) {
         </div>
       )}
       {s.estado_solicitud === 'PROGRAMADA' && <Boton tipo="secundario" className="btn btn-sec btn-chico" disabled={!!futura} ayudaDeshabilitado={`Disponible desde ${fecha(s.fecha_programada)}.`} enviando={ejec.enviando} onClick={async () => { if (await ejec.ejecutar(s.id_solicitud)) alCambiar(); }}>Marcar recolectado</Boton>}
-      <ErrorApi error={prog.error || ejec.error} ayuda={{ 409: 'Ya estaba programada o cambio de estado. Actualiza la lista.' }} />
+      <ErrorApi error={prog.error || ejec.error} />
     </div>
   );
 }

@@ -41,7 +41,7 @@ export default function Seguimiento() {
       <Seccion titulo="Alertas" acciones={<Boton tipo="secundario" enviando={evaluar.enviando} onClick={() => evaluar.ejecutar()}>Buscar alertas nuevas</Boton>}>
         <p className="nota">Busca capacidad comprometida desde el 90 %, movimientos en tránsito sin guía y demoras de más de 7 días. Marcar atendida registra la atención; no corrige por sí mismo la causa.</p>
         <label className="campo campo-check"><input type="checkbox" checked={soloAbiertas} onChange={(e) => { setSoloAbiertas(e.target.checked); setPagina(1); }} /> Mostrar solo las abiertas</label>
-        <ErrorApi error={evaluar.error || atender.error} ayuda={{ 409: 'Esa alerta ya estaba atendida.' }} />
+        <ErrorApi error={evaluar.error || atender.error} />
         {evaluar.ok && !evaluar.error && <Alerta tipo="exito">Busqueda terminada: {evaluar.ok.total_creadas} alerta(s) nueva(s).</Alerta>}
         <Carga estado={al} vacio="No hay alertas.">{(d) => (<>
           <Tabla titulo="Alertas" clave="id_alerta" filas={d.items} columnas={[

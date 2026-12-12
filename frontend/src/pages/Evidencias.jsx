@@ -48,7 +48,7 @@ export function SubirEvidencia({ destino, tipos = TIPOS_EVIDENCIA, tipoInicial, 
         <Input label="Descripción (opcional)" maxLength={255} error={errDesc} {...f.enlazar('descripcion')} errorApi={acc.error} />
       </div>
       {progreso !== null && <p><label htmlFor="prog-ev">Subiendo {progreso}%</label> <progress id="prog-ev" className="progreso" value={progreso} max="100" /></p>}
-      <ErrorApi error={acc.error} ayuda={{ 422: 'Revisa que el archivo sea realmente PDF, JPG o PNG y que el tipo corresponda a lo que respalda.', 0: 'La carga no termino: reintenta.' }} />
+      <ErrorApi error={acc.error} />
       {acc.ok && !acc.error && <Alerta tipo="exito">Evidencia #{acc.ok.id_evidencia} guardada ({texto(acc.ok.tipo_evidencia)}).</Alerta>}
       <Boton type="submit" enviando={acc.enviando} disabled={!!errDesc}>Subir evidencia</Boton>
     </form>
@@ -72,7 +72,7 @@ export function ListaEvidencias({ destino, propositoInicial = 'AUDITORIA', refre
         <Select label="Propósito de la consulta" value={proposito} disabled={listar.enviando} onChange={(e) => { mostrar(null); setFilas(null); setProposito(e.target.value); }} vacio="Selecciona..." opciones={PROPOSITOS} />
         <Boton tipo="secundario" enviando={listar.enviando} onClick={() => listar.ejecutar()} data-refresco={refresco}>Consultar evidencias</Boton>
       </div>
-      <ErrorApi error={listar.error} ayuda={{ 403: 'Tu rol o el propósito elegido no permiten ver evidencias.' }} />
+      <ErrorApi error={listar.error} />
       {filas && <Tabla titulo="Evidencias" clave="id_evidencia" filas={filas} vacio="No hay evidencias para este registro." columnas={[
         { titulo: 'Número', ver: (f) => `#${f.id_evidencia}` },
         { titulo: 'Tipo', ver: (f) => texto(f.tipo_evidencia) },
