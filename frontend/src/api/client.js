@@ -34,25 +34,13 @@ let memoria = null;
 let alVencerSesion = () => {};
 export function onSesionVencida(fn) { alVencerSesion = fn; }
 
-function leerDetalle(cuerpo, status) {
-  if (typeof cuerpo?.mensaje === 'string') return { mensaje: cuerpo.mensaje, campos: [] };
-  const d = cuerpo && cuerpo.detail;
-  if (typeof d === 'string') return { mensaje: d, campos: [] };
-  if (Array.isArray(d)) {
-    const campos = d.map((e) => ({
-      campo: Array.isArray(e.loc) ? e.loc.filter((x) => x !== 'body' && x !== 'query').join('.') : '',
-      mensaje: String(e.msg || 'Valor no valido').replace(/^Value error, /, ''),
-    }));
-    return { mensaje: 'Revisa los campos marcados.', campos };
-  }
-  const genericos = {
-    401: 'Tu sesion no es valida. Ingresa de nuevo.',
-    403: 'Tu rol no permite esta accion.',
-    404: 'No se encontro, o no esta dentro de tu alcance.',
-    409: 'La accion choca con el estado actual. Actualiza la pantalla y revisa.',
-    422: 'Los datos no cumplen una regla del proceso.',
-  };
-  return { mensaje: genericos[status] || `El servidor respondio con error ${status}.`, campos: [] };
+function camposInvalidos(cuerpo, status) {
+  if (status !== 422 || !Array.isArray(cuerpo?.detail)) return [];
+  return cuerpo.detail.flatMap((detalle) => {
+    if (!Array.isArray(detalle?.loc)) return [];
+    const campo = detalle.loc.filter((parte) => parte !== 'body' && parte !== 'query').join('.');
+    return campo ? [{ campo, mensaje: 'Revisa este campo.' }] : [];
+  });
 }
 
 function armarUrl(path, query) {
@@ -70,9 +58,9 @@ async function manejar(resp, esLogin) {
   }
   let cuerpo = null;
   try { cuerpo = await resp.json(); } catch { /* sin cuerpo */ }
-  const { mensaje, campos } = leerDetalle(cuerpo, resp.status);
+  const campos = camposInvalidos(cuerpo, resp.status);
   if (resp.status === 401 && !esLogin) alVencerSesion();
-  throw new ApiError(resp.status, mensaje, campos);
+  throw new ApiError(resp.status, 'Intenta de nuevo.', campos);
 }
 
 export async function api(method, path, { body, query, headers } = {}) {
@@ -84,7 +72,7 @@ export async function api(method, path, { body, query, headers } = {}) {
   try {
     resp = await fetch(armarUrl(path, query), { method, headers: h, body: body !== undefined ? JSON.stringify(body) : undefined });
   } catch {
-    throw new ApiError(0, 'No se pudo conectar con el servidor. Revisa tu conexion o que el backend este encendido, y reintenta.');
+    throw new ApiError(0, 'No se pudo conectar. Revisa tu conexión e intenta de nuevo.');
   }
   return manejar(resp, path === '/auth/login');
 }
@@ -104,8 +92,8 @@ export function subirFormulario(path, formData, onProgreso) {
       try { cuerpo = JSON.parse(x.responseText); } catch { /* nada */ }
       if (x.status >= 200 && x.status < 300) return resolve(cuerpo);
       if (x.status === 401) alVencerSesion();
-      const { mensaje, campos } = leerDetalle(cuerpo, x.status);
-      reject(new ApiError(x.status, mensaje, campos));
+      const campos = camposInvalidos(cuerpo, x.status);
+      reject(new ApiError(x.status, 'Intenta de nuevo.', campos));
     };
     x.send(formData);
   });
@@ -120,11 +108,8 @@ export async function descargarBlob(path, query) {
   try { resp = await fetch(armarUrl(path, query), { headers: h }); }
   catch { throw new ApiError(0, 'No se pudo conectar con el servidor. Reintenta.'); }
   if (!resp.ok) {
-    let cuerpo = null;
-    try { cuerpo = await resp.json(); } catch { /* nada */ }
     if (resp.status === 401) alVencerSesion();
-    const { mensaje } = leerDetalle(cuerpo, resp.status);
-    throw new ApiError(resp.status, mensaje);
+    throw new ApiError(resp.status, 'Intenta de nuevo.');
   }
   return resp.blob();
 }

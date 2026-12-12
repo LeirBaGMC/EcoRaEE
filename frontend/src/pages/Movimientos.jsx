@@ -106,7 +106,7 @@ export function MovimientoNuevo() {
                 </div>{visibles.length === 0 && <p className="vacio">No hay equipos que coincidan con la búsqueda.</p>}</>
               )}
             </Seccion>
-            <ErrorApi error={acc.error} ayuda={{ 409: 'Alguno de los dispositivos ya esta en otro movimiento activo, o la clave de reintento se uso con datos distintos. Actualiza y revisa.', 422: 'Una regla no se cumplio: capacidad del periodo, fecha pasada, centro de destino o clasificación.' }} />
+            <ErrorApi error={acc.error} />
             <Boton type="submit" enviando={acc.enviando} ayudaDeshabilitado="Elige una conexión, al menos un equipo y la fecha de despacho." disabled={!con || Object.keys(elegidos).length === 0 || !f.v.fecha_despacho}>Programar movimiento</Boton>
           </form>
         );
@@ -125,7 +125,7 @@ function Paso({ texto: t, tipo = 'primario', pedirConfirmacion, onHacer }) {
         : (<div className="acciones"><span>Seguro que quieres continuar?</span>
           <Boton tipo="peligro" enviando={acc.enviando} onClick={async () => { await acc.ejecutar(); setSeguro(false); }}>Si, {t.toLowerCase()}</Boton>
           <Boton tipo="secundario" onClick={() => setSeguro(false)}>No</Boton></div>)}
-      <ErrorApi error={acc.error} ayuda={{ 409: 'El movimiento cambio de estado. Actualiza la pantalla.', 422: 'El proceso no permite esta acción ahora.' }} />
+      <ErrorApi error={acc.error} />
     </div>
   );
 }

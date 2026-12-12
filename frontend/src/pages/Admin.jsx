@@ -68,7 +68,7 @@ export function Red() {
               <Input label="Capacidad de almacenamiento" type="number" min="0" error={errCapCentro} {...fc.enlazar('capacidad_almacenamiento')} errorApi={nuevoCentro.error} />
               <Select label="Organización" requerido opciones={(orgs.data || []).map((o) => ({ valor: o.id_organizacion, texto: `${o.nombre} — ${o.ruc} (#${o.id_organizacion})` }))} {...fc.enlazar('id_organizacion')} errorApi={nuevoCentro.error} />
             </div>
-            <ErrorApi error={nuevoCentro.error} ayuda={{ 409: 'Ese código de centro ya existe.' }} />
+            <ErrorApi error={nuevoCentro.error} />
             <Boton type="submit" enviando={nuevoCentro.enviando} ayudaDeshabilitado="Completa código, nombre, tipo, ciudad y organización; la capacidad no puede ser negativa." disabled={!fc.v.codigo_centro.trim() || !fc.v.nombre.trim() || !fc.v.tipo_centro || !fc.v.ciudad.trim() || !fc.v.id_organizacion || !!errCapCentro || Object.values(errC).some(Boolean)}>Crear centro</Boton>
           </form>
         )}
@@ -128,7 +128,7 @@ function FilaUsuario({ u, roles, alCambiar }) {
           }}>Restablecer contraseña</Boton>
         </div>
       )}
-      <ErrorApi error={cambiar.error || activo.error} ayuda={{ 422: 'No puedes desactivarte a ti mismo ni dejar un usuario sin roles.' }} />
+      <ErrorApi error={cambiar.error || activo.error} />
       <ErrorApi error={temporal.error} />
       {temporal.ok && <Alerta titulo="Contraseña temporal"
         accion={<Boton tipo="secundario" onClick={temporal.limpiar}>Ocultar contraseña</Boton>}>
@@ -191,7 +191,7 @@ export function Usuarios() {
             )}</Carga>
             {!c.roles?.length && <Alerta tipo="aviso">No se pudieron cargar los roles. Actualiza la página antes de crear la cuenta.</Alerta>}
             <CasillasRoles roles={c.roles || []} valor={roles} onCambiar={setRoles} />
-            <ErrorApi error={acc.error} ayuda={{ 409: 'Ese usuario o correo ya existe.' }} />
+            <ErrorApi error={acc.error} />
             {acc.ok && !acc.error && <Alerta tipo="exito">Usuario {acc.ok.nombre_usuario} creado.</Alerta>}
             <Boton type="submit" enviando={acc.enviando} disabled={!listo}>Crear usuario</Boton>
           </form>
@@ -251,7 +251,7 @@ export function Organizaciones() {
             <fieldset className="lista-check"><legend>Papeles (tipo de actor)</legend>
               {(c.tipos_actor || []).map((t) => <Casilla key={t} label={texto(t)} checked={tipos.includes(t)} onChange={(e) => setTipos(e.target.checked ? [...tipos, t] : tipos.filter((x) => x !== t))} />)}
             </fieldset>
-            <ErrorApi error={acc.error} ayuda={{ 409: 'Ya existe una organización con ese RUC.' }} />
+            <ErrorApi error={acc.error} />
             <Boton type="submit" enviando={acc.enviando} ayudaDeshabilitado="Completa un RUC de 13 dígitos, nombre, ciudad y al menos un papel; selecciona el tipo de persona." disabled={!tipos.length || ruc.length !== 13 || !!errRuc || !f.v.nombre.trim() || !f.v.ciudad.trim() || !f.v.tipo_persona || !!errNombre || !!errCiudad}>Crear organización</Boton>
           </form>
         )}</Carga>

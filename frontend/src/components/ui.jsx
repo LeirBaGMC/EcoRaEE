@@ -2,7 +2,6 @@ import { useId, useState } from 'react';
 import { ChevronDown, ChevronRight, Search } from 'lucide-react';
 import { errorCampo, normalizar, useDebounce } from '../lib/hooks.js';
 import { texto } from '../lib/format.js';
-import { conTildes } from '../lib/acentos.js';
 import './auditoria.css';
 
 export function Alerta({ tipo = 'info', titulo, children, accion }) {
@@ -17,13 +16,9 @@ export function Alerta({ tipo = 'info', titulo, children, accion }) {
   );
 }
 
-// Muestra un ApiError con ayuda segun el codigo HTTP.
-export function ErrorApi({ error, ayuda }) {
+export function ErrorApi({ error }) {
   if (!error) return null;
-  const comparar = (s) => normalizar(s).replace(/[^a-z0-9]+/g, ' ').trim();
-  const sugerencia = ayuda?.[error.status] || '';
-  const consejo = sugerencia && !comparar(error.message).includes(comparar(sugerencia)) ? sugerencia : '';
-  return <Alerta tipo="error" titulo={error.status ? `No se pudo completar (${error.status})` : 'Sin conexión'}>{conTildes(String(error.message))}{consejo ? ` ${consejo}` : ''}</Alerta>;
+  return <Alerta tipo="error" titulo="No se pudo completar">Intenta de nuevo.</Alerta>;
 }
 
 export function Cargando({ texto: t = 'Cargando' }) {
@@ -37,7 +32,6 @@ export function Vacio({ children }) {
 export function Carga({ estado, vacio, children }) {
   if (estado.cargando && !estado.data) return <Cargando />;
   if (estado.error) {
-    if (estado.error.status === 403) return <Alerta tipo="aviso" titulo="Sin acceso">Tu cuenta no tiene permiso para consultar esta información. <a href="#/">Volver al inicio</a></Alerta>;
     return (
       <div>
         <ErrorApi error={estado.error} />

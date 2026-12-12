@@ -37,10 +37,12 @@ test('al cambiar al administrador, el catálogo vuelve a cargar los roles', asyn
   }
 });
 
-test('un error y su ayuda idéntica se muestran una sola vez',()=>{
+test('los avisos omiten el estado HTTP y los detalles del error',()=>{
  let vista;
  act(()=>{vista=create(React.createElement(app.ErrorApi,{error:{status:409,message:'Ya existe una organización con ese RUC'},ayuda:{409:'Ya existe una organización con ese RUC.'}}));});
- assert.equal((JSON.stringify(vista.toJSON()).match(/Ya existe una organización/g)||[]).length,1);
+ const pantalla = JSON.stringify(vista.toJSON());
+ assert.match(pantalla, /No se pudo completar/);
+ assert.doesNotMatch(pantalla, /409|Ya existe una organización/);
  act(()=>vista.unmount());
 });
 

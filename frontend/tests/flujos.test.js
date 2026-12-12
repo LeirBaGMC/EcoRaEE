@@ -49,7 +49,8 @@ test('registro individual selecciona marca y modelo y conserva el UUID si hay qu
     await act(async () => { vista.root.findAllByType('select')[4].props.onChange({ target: { value: 'Latitude' } }); });
     await act(async () => { await vista.root.findByType('form').props.onSubmit({ preventDefault() {} }); });
     const pantalla = JSON.stringify(vista.toJSON());
-    assert.match(pantalla, /Ya existe un dispositivo/);
+    assert.match(pantalla, /No se pudo completar/);
+    assert.doesNotMatch(pantalla, /Ya existe un dispositivo|409/);
     assert.doesNotMatch(pantalla, /Dispositivo registrado|Sin conexión/);
     await act(async () => { await vista.root.findByType('form').props.onSubmit({ preventDefault() {} }); });
     assert.match(JSON.stringify(vista.toJSON()), /Dispositivo registrado/);
@@ -143,7 +144,7 @@ test('sesión vencida va al login con aviso; salida manual va al inicio', async 
     app.sesion.guardar('token-vencido');
     await act(async () => { await assert.rejects(app.api('GET', '/auth/me'), { status: 401 }); });
     assert.equal(window.location.hash, '/login');
-    assert.match(auth.aviso, /sesion vencio/);
+    assert.match(auth.aviso, /Vuelve a iniciar sesión/);
     assert.equal(app.sesion.token(), null);
     await act(async () => { auth.salir(); });
     assert.equal(window.location.hash, '/');

@@ -29,7 +29,7 @@ function Tratamiento({ t, alCambiar }) {
           <Boton tipo="peligro" enviando={fin.enviando} onClick={async () => { const r = await fin.ejecutar('FALLIDO'); if (r) alCambiar(r); }}>Finalizar como fallido</Boton>
         </div>
       )}
-      <ErrorApi error={fin.error} ayuda={{ 409: 'Este tratamiento ya estaba finalizado.' }} />
+      <ErrorApi error={fin.error} />
     </div>
   );
 }
@@ -57,7 +57,7 @@ export function Tratamientos() {
               <Select label="Dispositivo" requerido opciones={lista.map((d) => ({ valor: d.id_dispositivo, texto: `${d.codigo_trazabilidad} - ${texto(d.estado_actual)}` }))} {...f.enlazar('id_dispositivo')} errorApi={ini.error} />
               <Select label="Tipo de tratamiento" requerido opciones={TRATAMIENTOS} {...f.enlazar('tipo_tratamiento')} errorApi={ini.error} />
             </div>
-            <ErrorApi error={ini.error} ayuda={{ 422: 'El tipo de tratamiento no corresponde a la clasificación técnica del equipo.' }} />
+            <ErrorApi error={ini.error} />
             {(!f.v.id_dispositivo || !f.v.tipo_tratamiento) && <p className="nota">Selecciona un dispositivo y el tipo de tratamiento para iniciarlo.</p>}
             <Boton type="submit" enviando={ini.enviando} disabled={!f.v.id_dispositivo || !f.v.tipo_tratamiento}>Iniciar tratamiento</Boton>
           </form>
@@ -110,7 +110,7 @@ function NuevaAsignacion({ alCrear }) {
             <Select label="Entidad beneficiaria" requerido buscable opciones={b.o.map((x) => ({ valor: x.id_organizacion, texto: `${x.nombre} · RUC ${x.ruc || 'sin dato'} · #${x.id_organizacion}` }))} {...f.enlazar('id_organizacion_beneficiaria')} errorApi={acc.error} />
             <Input label="Finalidad" requerido maxLength={255} ayuda="Para qué se usará, por ejemplo: aula de informática." error={errFin} {...f.enlazar('finalidad')} errorApi={acc.error} />
           </div>
-          <ErrorApi error={acc.error} ayuda={{ 422: 'Revisa la clasificación del equipo y su estado.', 409: 'Este dispositivo ya tiene una asignación.' }} />
+          <ErrorApi error={acc.error} />
           {acc.ok && !acc.error && <Alerta tipo="exito">Asignacion #{acc.ok.id_asignacion} creada. Falta que la entidad confirme la entrega.</Alerta>}
           {(!f.v.id_dispositivo || !f.v.id_organizacion_beneficiaria || !f.v.finalidad.trim()) && <p className="nota">Selecciona un dispositivo, la entidad destinataria y escribe la finalidad para crear la asignación.</p>}
           <Boton type="submit" enviando={acc.enviando} disabled={!f.v.id_dispositivo || !f.v.id_organizacion_beneficiaria || !f.v.finalidad.trim() || !!errFin}>Crear asignación</Boton>
@@ -122,7 +122,7 @@ function NuevaAsignacion({ alCrear }) {
 
 function Confirmar({ id, alCambiar }) {
   const acc = useAccion(() => Ciclo.confirmarAsignacion(id));
-  return (<div><Boton tipo="secundario" className="btn btn-sec btn-chico" enviando={acc.enviando} onClick={async () => { if (await acc.ejecutar()) alCambiar(); }}>Confirmar entrega recibida</Boton><ErrorApi error={acc.error} ayuda={{ 409: 'Esta entrega ya estaba confirmada.' }} /></div>);
+  return (<div><Boton tipo="secundario" className="btn btn-sec btn-chico" enviando={acc.enviando} onClick={async () => { if (await acc.ejecutar()) alCambiar(); }}>Confirmar entrega recibida</Boton><ErrorApi error={acc.error} /></div>);
 }
 
 export function Asignaciones() {
@@ -266,7 +266,7 @@ export function Cierres({ query = {} }) {
               <Boton type="submit" enviando={acc.enviando} disabled={revisar.enviando}>Cerrar trazabilidad</Boton>
             </div>}
           </Seccion>}
-          <ErrorApi error={acc.error} ayuda={{ 409: 'Actualiza la revisión para consultar el cierre existente.', 422: 'Revisa el resultado del tratamiento, la entrega y la fecha antes de intentar de nuevo.' }} />
+          <ErrorApi error={acc.error} />
           {acc.ok && !acc.error && (
             <Alerta tipo="exito" titulo="Trazabilidad cerrada">Cierre #{acc.ok.id_cierre}, destino {texto(acc.ok.destino_final)}, confirmado el {fecha(acc.ok.fecha_confirmacion)}.
               {acc.ok.lotes_cerrados?.length ? ` Se cerraron los lotes: ${acc.ok.lotes_cerrados.join(', ')}.` : ''} <a href={`#/evidencias?destino=id_cierre&id=${acc.ok.id_cierre}`}>Adjuntar evidencia al cierre</a></Alerta>
