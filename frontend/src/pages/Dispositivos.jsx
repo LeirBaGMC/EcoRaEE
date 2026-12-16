@@ -4,7 +4,7 @@ import { Dispositivos as Api } from '../api/endpoints.js';
 import { useAccion, useAsync, useForm } from '../lib/hooks.js';
 import { useCatalogos } from '../lib/catalogos.js';
 import { MODELOS_POR_CATEGORIA } from '../lib/modelosDispositivo.js';
-import { fecha, fechaHora, num, texto } from '../lib/format.js';
+import { fecha, fechaHoraUtcEnEcuador, num, texto } from '../lib/format.js';
 import { ir } from '../lib/router.jsx';
 import { tiene, R_ } from '../lib/permisos.js';
 import * as V from '../lib/validar.js';
@@ -34,7 +34,7 @@ export function Dispositivos() {
               { titulo: 'Condición declarada', ver: (f) => texto(f.condicion_declarada) },
               { titulo: 'Estado', ver: (f) => <Estado valor={f.estado_actual} /> },
               { titulo: 'Centro', ver: (f) => f.nombre_centro || '-' },
-              { titulo: 'Registrado', ver: (f) => fechaHora(f.fecha_registro) },
+              { titulo: 'Registrado', ver: (f) => fechaHoraUtcEnEcuador(f.fecha_registro) },
             ]} />
             <Paginacion pagina={d.pagina} tamano={d.tamano} total={d.total} onCambiar={setPagina} />
           </>)}
@@ -162,7 +162,7 @@ export function DispositivoDetalle({ params }) {
             ['Código', d.codigo_trazabilidad], ['Tipo', texto(d.tipo_registro)], ['Categoría', d.nombre_categoria || (d.id_categoria ? `#${d.id_categoria}` : undefined)],
             ...(d.tipo_registro === 'GRANEL' ? [['Peso total (kg)', num(d.peso_kg)], ['Cantidad de unidades', num(d.cantidad_unidades)]] : [['Número de serie', d.numero_serie], ['Marca', d.marca], ['Modelo', d.modelo]]),
             ['Condición declarada', texto(d.condicion_declarada)], ['Estado actual', <Estado key="e" valor={d.estado_actual} />],
-            ['Centro actual', d.nombre_centro], ['Registrado', fechaHora(d.fecha_registro)],
+            ['Centro actual', d.nombre_centro], ['Registrado', fechaHoraUtcEnEcuador(d.fecha_registro)],
           ]} />
           {d.estado_actual === 'EN_TRANSITO' && <p className="nota">Durante el tránsito, «Centro actual» conserva el centro de origen. Se actualizará al centro de destino cuando se confirme la recepción del movimiento.</p>}
           <Acciones d={d} usuario={usuario} />
@@ -170,14 +170,14 @@ export function DispositivoDetalle({ params }) {
       </Seccion>
       {det.data && <Seccion titulo="Última evaluación técnica">
         {det.data.nombre_clasificacion ? <Datos pares={[
-          ['Clasificación', texto(det.data.nombre_clasificacion)], ['Diagnóstico', det.data.diagnostico], ['Fecha de evaluación', fechaHora(det.data.ultima_evaluacion_fecha)],
+          ['Clasificación', texto(det.data.nombre_clasificacion)], ['Diagnóstico', det.data.diagnostico], ['Fecha de evaluación', fechaHoraUtcEnEcuador(det.data.ultima_evaluacion_fecha)],
           ['Asignación a beneficiarios', det.data.permite_asignacion ? 'Permitida según clasificación; también requiere un estado asignable y no tener un movimiento activo.' : 'No permitida por esta clasificación.'],
         ]} /> : <p className="nota">Aún no hay una evaluación técnica registrada.</p>}
       </Seccion>}
       {det.data?.ultimo_tratamiento && <Seccion titulo="Último tratamiento">
         <Datos pares={[
           ['Tratamiento', `#${det.data.ultimo_tratamiento.id_tratamiento}`], ['Tipo', texto(det.data.ultimo_tratamiento.tipo_tratamiento)],
-          ['Resultado', <Estado key="r" valor={det.data.ultimo_tratamiento.resultado} />], ['Inicio', fechaHora(det.data.ultimo_tratamiento.fecha_inicio)], ['Fin', fechaHora(det.data.ultimo_tratamiento.fecha_fin)],
+          ['Resultado', <Estado key="r" valor={det.data.ultimo_tratamiento.resultado} />], ['Inicio', fechaHoraUtcEnEcuador(det.data.ultimo_tratamiento.fecha_inicio)], ['Fin', fechaHoraUtcEnEcuador(det.data.ultimo_tratamiento.fecha_fin)],
         ]} />
         {det.data.ultimo_tratamiento.resultado === 'FALLIDO' && <p className="nota">El último intento terminó como fallido. El estado del dispositivo puede seguir En tratamiento; esto no significa que ese intento siga en curso. Un reacondicionador puede iniciar un nuevo intento compatible con la clasificación si no existe otro tratamiento en curso.</p>}
       </Seccion>}
@@ -185,7 +185,7 @@ export function DispositivoDetalle({ params }) {
         <Carga estado={hist} vacio="Sin cambios de estado todavia.">{(h) => (
           <ol className="linea-tiempo">{h.map((x) => (
             <li key={x.nro_cambio}><strong>{x.estado_anterior ? `${texto(x.estado_anterior)} a ` : 'Inicio: '}{texto(x.estado_nuevo)}</strong>
-              <small>{fechaHora(x.fecha_hora)} - usuario {x.id_usuario}{x.observacion ? ` - ${x.observacion}` : ''}</small></li>
+              <small>{fechaHoraUtcEnEcuador(x.fecha_hora)} - usuario {x.id_usuario}{x.observacion ? ` - ${x.observacion}` : ''}</small></li>
           ))}</ol>
         )}</Carga>
       </Seccion>

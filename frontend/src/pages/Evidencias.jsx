@@ -3,7 +3,7 @@ import { FileText } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { Evidencias as Api } from '../api/endpoints.js';
 import { useAccion, useAsync, useDebounce, useForm } from '../lib/hooks.js';
-import { fechaHora, texto } from '../lib/format.js';
+import { fechaHoraUtcEnEcuador, texto } from '../lib/format.js';
 import { R_, tiene } from '../lib/permisos.js';
 import * as V from '../lib/validar.js';
 import { Alerta, Boton, ErrorApi, Input, Pagina, Select, Seccion, Tabla } from '../components/ui.jsx';
@@ -77,7 +77,7 @@ export function ListaEvidencias({ destino, propositoInicial = 'AUDITORIA', refre
         { titulo: 'Número', ver: (f) => `#${f.id_evidencia}` },
         { titulo: 'Tipo', ver: (f) => texto(f.tipo_evidencia) },
         { titulo: 'Descripción', ver: (f) => f.descripcion || '-' },
-        { titulo: 'Fecha', ver: (f) => fechaHora(f.fecha_carga) },
+        { titulo: 'Fecha', ver: (f) => fechaHoraUtcEnEcuador(f.fecha_carga) },
         { titulo: 'Archivo', ver: (f) => <button type="button" className="btn btn-sec btn-chico" aria-label={`Vista previa de la evidencia ${f.id_evidencia}`}
           onPointerEnter={(e) => {
             if (e.pointerType === 'mouse') espera.current = setTimeout(() => mostrar(f.id_evidencia), 300);

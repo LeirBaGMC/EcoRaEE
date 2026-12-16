@@ -4,7 +4,7 @@ import { R_, tiene } from '../lib/permisos.js';
 import * as V from '../lib/validar.js';
 import { Admin, Escenarios as Api } from '../api/endpoints.js';
 import { normalizar, useAccion, useAsync, useDebounce, useForm } from '../lib/hooks.js';
-import { fecha, fechaHora, num, texto } from '../lib/format.js';
+import { fecha, fechaHoraUtcEnEcuador, num, texto } from '../lib/format.js';
 import { Alerta, Boton, Carga, Casilla, Datos, ErrorApi, Estado, Input, Paginacion, Pagina, Select, Seccion, Tabla } from '../components/ui.jsx';
 import Grafo from './Grafo.jsx';
 
@@ -187,7 +187,7 @@ export function EscenarioDetalle({ params }) {
         <Seccion titulo="Ejecuciones anteriores">
           <Carga estado={hist} vacio="Aún no se ha calculado este escenario.">{(h) => (
             <Tabla titulo="Ejecuciones" clave="id_ejecucion" filas={[...h].sort((a, b) => String(b.fecha_hora_ejecucion).localeCompare(String(a.fecha_hora_ejecucion)) || b.id_ejecucion - a.id_ejecucion)} columnas={[
-              { titulo: 'Ejecucion', ver: (x) => `#${x.id_ejecucion}` }, { titulo: 'Fecha', ver: (x) => fechaHora(x.fecha_hora_ejecucion) },
+              { titulo: 'Ejecucion', ver: (x) => `#${x.id_ejecucion}` }, { titulo: 'Fecha', ver: (x) => fechaHoraUtcEnEcuador(x.fecha_hora_ejecucion) },
               { titulo: 'Algoritmo', ver: (x) => ALGORITMOS[x.algoritmo] || texto(x.algoritmo) }, { titulo: 'Flujo máximo', num: true, ver: (x) => num(x.flujo_maximo) }, { titulo: 'Estado', ver: (x) => <Estado valor={x.estado_ejecucion} /> },
               { titulo: 'Ver', ver: (x) => <button type="button" className="btn btn-sec btn-chico" disabled={ver.enviando || calcular.enviando} aria-label={`Abrir ejecución ${x.id_ejecucion} de ${ALGORITMOS[x.algoritmo] || texto(x.algoritmo)}`} onClick={() => ver.ejecutar(x.id_ejecucion)}>{resultado?.id_ejecucion === x.id_ejecucion ? 'Volver a abrir' : 'Abrir'}</button> },
             ]} />

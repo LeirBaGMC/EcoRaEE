@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { Admin, Ciclo, Dispositivos } from '../api/endpoints.js';
 import { traerTodo, useAccion, useAsync, useForm } from '../lib/hooks.js';
-import { diaDeMarcaUtcEnEcuador, diaEcuadorISO, fecha, fechaHora, fechaHoraUtcEnEcuador, texto } from '../lib/format.js';
+import { diaDeMarcaUtcEnEcuador, diaEcuadorISO, fecha, fechaHoraUtcEnEcuador, texto } from '../lib/format.js';
 import { R_, puedeVer, tiene } from '../lib/permisos.js';
 import * as V from '../lib/validar.js';
 import { Alerta, Boton, Carga, Datos, ErrorApi, Estado, Input, Paginacion, Pagina, Select, SelectorBuscable, Seccion, Tabla } from '../components/ui.jsx';
@@ -21,7 +21,7 @@ function Tratamiento({ t, alCambiar }) {
   const enCurso = t.resultado === 'EN_CURSO' && !t.fecha_fin;
   return (
     <div>
-      <Datos pares={[['Tratamiento', `#${t.id_tratamiento}`], ['Dispositivo', <a key="d" href={`#/dispositivos/${t.id_dispositivo}`}>{equipo(t)}</a>], ['Tipo', texto(t.tipo_tratamiento)], ['Resultado', <Estado key="r" valor={t.resultado} />], ['Inicio', fechaHora(t.fecha_inicio)], ['Fin', fechaHora(t.fecha_fin)]]} />
+      <Datos pares={[['Tratamiento', `#${t.id_tratamiento}`], ['Dispositivo', <a key="d" href={`#/dispositivos/${t.id_dispositivo}`}>{equipo(t)}</a>], ['Tipo', texto(t.tipo_tratamiento)], ['Resultado', <Estado key="r" valor={t.resultado} />], ['Inicio', fechaHoraUtcEnEcuador(t.fecha_inicio)], ['Fin', fechaHoraUtcEnEcuador(t.fecha_fin)]]} />
       {t.resultado === 'FALLIDO' && <Alerta tipo="aviso" titulo="Tratamiento finalizado sin éxito">Este intento terminó y no permite cerrar la trazabilidad. El dispositivo puede seguir figurando «En tratamiento»: eso no significa que este intento siga abierto. Puedes iniciar un nuevo tratamiento compatible para el mismo equipo si no tiene otro en curso.</Alerta>}
       {enCurso && (
         <div className="acciones" style={{ marginTop: '.75rem' }}>
@@ -69,7 +69,7 @@ export function Tratamientos() {
             { titulo: 'Tratamiento', ver: (t) => `#${t.id_tratamiento}` },
             { titulo: 'Dispositivo', ver: equipo }, { titulo: 'Tipo', ver: (t) => texto(t.tipo_tratamiento) },
             { titulo: 'Resultado', ver: (t) => <Estado valor={t.resultado} /> },
-            { titulo: 'Inicio', ver: (t) => fechaHora(t.fecha_inicio) }, { titulo: 'Fin', ver: (t) => fechaHora(t.fecha_fin) },
+            { titulo: 'Inicio', ver: (t) => fechaHoraUtcEnEcuador(t.fecha_inicio) }, { titulo: 'Fin', ver: (t) => fechaHoraUtcEnEcuador(t.fecha_fin) },
             { titulo: 'Detalle', ver: (t) => <Boton tipo="secundario" enviando={buscar.enviando} onClick={() => buscar.ejecutar(t.id_tratamiento)}>Abrir tratamiento #{t.id_tratamiento}</Boton> },
           ]} />
           <Paginacion pagina={d.pagina} tamano={d.tamano} total={d.total} onCambiar={setPagina} />
@@ -142,8 +142,8 @@ export function Asignaciones() {
             { titulo: 'Dispositivo', ver: (f) => puedeVerEquipo ? <a href={`#/dispositivos/${f.id_dispositivo}`}>{equipo(f)}</a> : equipo(f) },
             { titulo: 'Entidad beneficiaria', ver: (f) => `${f.nombre_organizacion || `Organización #${f.id_organizacion}`} · RUC ${f.ruc_organizacion || 'sin dato'} · #${f.id_organizacion}` },
             { titulo: 'Finalidad', ver: (f) => f.finalidad || '-' },
-            { titulo: 'Asignada', ver: (f) => fecha(f.fecha_asignacion) },
-            { titulo: 'Entrega', ver: (f) => (f.entregada ? <span><Estado valor="ENTREGADA" /> {fecha(f.fecha_entrega)}</span> : <Estado valor="PENDIENTE" />) },
+            { titulo: 'Asignada', ver: (f) => fechaHoraUtcEnEcuador(f.fecha_asignacion, false) },
+            { titulo: 'Entrega', ver: (f) => (f.entregada ? <span><Estado valor="ENTREGADA" /> {fechaHoraUtcEnEcuador(f.fecha_entrega, false)}</span> : <Estado valor="PENDIENTE" />) },
             ...(esBenef ? [{ titulo: 'Acción', ver: (f) => (f.entregada || f.fecha_entrega ? 'Entrega confirmada' : usuario.id_organizacion != null && Number(f.id_organizacion) === Number(usuario.id_organizacion) ? <Confirmar id={f.id_asignacion} alCambiar={lista.recargar} /> : 'Confirmación a cargo de la entidad destinataria') }] : []),
           ]} />
           <Paginacion pagina={d.pagina} tamano={d.tamano} total={d.total} onCambiar={setPagina} />
