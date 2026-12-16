@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { api } from '../api/client.js';
 import { useAsync } from '../lib/hooks.js';
-import { fechaHora, texto } from '../lib/format.js';
+import { fechaHoraUtcEnEcuador, texto } from '../lib/format.js';
 import { puedeVer } from '../lib/permisos.js';
 import { Carga, Pagina, Paginacion, Tabla } from '../components/ui.jsx';
 
@@ -20,7 +20,7 @@ export default function ConsultaGlobal({ recurso }) {
   const columnas = c.columnas.map(([titulo, campo]) => ({ titulo, ver: (r) => {
     if (campo === 'id_dispositivo') return puedeVer(usuario, '/dispositivos') ? <a href={`#/dispositivos/${r[campo]}`}>#{r[campo]}</a> : `#${r[campo]}`;
     if (r[campo] == null) return '—';
-    if (campo.startsWith('fecha_')) return fechaHora(r[campo]);
+    if (campo.startsWith('fecha_')) return fechaHoraUtcEnEcuador(r[campo]);
     if (typeof r[campo] === 'boolean') return r[campo] ? 'Sí' : 'No';
     return texto(String(r[campo]));
   } }));

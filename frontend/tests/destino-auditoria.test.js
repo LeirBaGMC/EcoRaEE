@@ -56,9 +56,9 @@ test('tratamiento iniciado muestra fechas y al finalizar refresca listado y disp
     vista = await conUsuario(app.Tratamientos);
     await cambiar(vista, 'id_dispositivo', '128'); await cambiar(vista, 'tipo_tratamiento', 'REACONDICIONAMIENTO');
     await act(async () => { await vista.root.findByType('form').props.onSubmit({ preventDefault() {} }); });
-    assert.match(JSON.stringify(vista.toJSON()), /11:22/);
+    assert.match(JSON.stringify(vista.toJSON()), /02\/nov\/2026 06:22/);
     await act(async () => { await boton(vista, 'Finalizar con exito').props.onClick(); });
-    assert.match(JSON.stringify(vista.toJSON()), /12:00/);
+    assert.match(JSON.stringify(vista.toJSON()), /02\/nov\/2026 07:00/);
     assert.equal(boton(vista, 'Finalizar con exito'), undefined);
     assert.equal(vista.root.findAllByType('select').length, 0);
     assert.ok(cargasLista >= 3);

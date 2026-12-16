@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { Admin, Dispositivos, Movimientos as Api } from '../api/endpoints.js';
 import { normalizar, traerTodo, useAccion, useAsync, useDebounce, useForm } from '../lib/hooks.js';
-import { fecha, fechaHora, hoyISO, num, texto, uuid } from '../lib/format.js';
+import { diaEcuadorISO, fecha, fechaHoraUtcEnEcuador, num, texto, uuid } from '../lib/format.js';
 import { R_, tiene } from '../lib/permisos.js';
 import { Alerta, Boton, Buscador, Carga, Casilla, Datos, ErrorApi, Estado, Input, Paginacion, Pagina, Select, SelectorBuscable, Seccion, Tabla } from '../components/ui.jsx';
 import { ListaEvidencias, SubirEvidencia } from './Evidencias.jsx';
@@ -41,7 +41,7 @@ export function MovimientoNuevo() {
     const [con, cen, ev, re] = await Promise.all([Admin.conexiones(), Admin.centros(), traerTodo((p, t) => Dispositivos.listar(p, t, 'EVALUADO')), traerTodo((p, t) => Dispositivos.listar(p, t, 'REACONDICIONADO'))]);
     return { con: con.filter((c) => c.activa), cen, disp: [...ev, ...re] };
   }, []);
-  const f = useForm({ id_conexion: '', tipo_movimiento: 'TRANSFERENCIA', fecha_despacho: hoyISO() });
+  const f = useForm({ id_conexion: '', tipo_movimiento: 'TRANSFERENCIA', fecha_despacho: diaEcuadorISO() });
   const [elegidos, setElegidos] = useState({}); // id -> peso opcional
   const [hecho, setHecho] = useState(null);
   const [busqueda, setBusqueda] = useState('');
@@ -85,7 +85,7 @@ export function MovimientoNuevo() {
             <Seccion titulo="Ruta y fecha">
               <div className="form-rejilla">
                 <Select label="¿Para qué mueves los equipos?" requerido vacio="Selecciona..." opciones={TIPOS} {...f.enlazar('tipo_movimiento')} errorApi={acc.error} />
-                <Input label="Fecha de despacho" type="date" min={hoyISO()} requerido {...f.enlazar('fecha_despacho')} errorApi={acc.error} />
+                <Input label="Fecha de despacho" type="date" min={diaEcuadorISO()} requerido {...f.enlazar('fecha_despacho')} errorApi={acc.error} />
               </div>
               <SelectorBuscable label="Ruta de origen a destino" placeholder="Elige o busca por centro de origen o destino" requerido
                 value={f.v.id_conexion} onChange={(e) => { f.set('id_conexion', e.target.value); setElegidos({}); setBusqueda(''); }}
@@ -147,7 +147,7 @@ export function MovimientoDetalle({ params }) {
           <Seccion titulo="Resumen">
             <Datos pares={[
               ['Estado', <Estado key="e" valor={e} />], ['Tipo', texto(m.tipo_movimiento)], ['Origen (centro)', `${m.nombre_centro_origen || 'Centro'} (#${m.id_centro_origen})`], ['Destino (centro)', `${m.nombre_centro_destino || 'Centro'} (#${m.id_centro_destino})`],
-              ['Responsable (usuario)', `${m.nombre_responsable || 'Usuario'} (#${m.id_responsable})`], ['Despacho planificado', fecha(m.fecha_despacho)], ['Recepción', fechaHora(m.fecha_recepcion)],
+              ['Responsable (usuario)', `${m.nombre_responsable || 'Usuario'} (#${m.id_responsable})`], ['Despacho planificado', fecha(m.fecha_despacho)], ['Recepción', fechaHoraUtcEnEcuador(m.fecha_recepcion)],
               ['Cantidad', (m.cantidad_total ?? m.cantidad) != null ? `${num(m.cantidad_total ?? m.cantidad)} ${m.unidad_capacidad || m.unidad || ''}` : '-'],
             ]} />
           </Seccion>

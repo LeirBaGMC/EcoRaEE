@@ -3,7 +3,7 @@ import { useAuth } from '../auth/AuthContext.jsx';
 import { Admin } from '../api/endpoints.js';
 import { normalizar, traerTodo, useAccion, useAsync, useDebounce, useForm } from '../lib/hooks.js';
 import { useCatalogos } from '../lib/catalogos.js';
-import { fechaHora, num, texto } from '../lib/format.js';
+import { fechaHoraUtcEnEcuador, num, texto } from '../lib/format.js';
 import { ROLES, R_, tiene } from '../lib/permisos.js';
 import * as V from '../lib/validar.js';
 import { Alerta, Boton, Buscador, Carga, Casilla, Desplegable, ErrorApi, Estado, Input, Paginacion, Pagina, Select, SelectorBuscable, Seccion, Tabla } from '../components/ui.jsx';
@@ -313,7 +313,7 @@ export function Auditoria() {
       <Seccion titulo="Registros">
         <Carga estado={lista} vacio="No hay registros con ese filtro.">{(d) => (<>
           <Tabla titulo="Auditoría" clave="id_auditoria" filas={d.items} columnas={[
-            { titulo: 'Fecha', ver: (x) => fechaHora(x.fecha_hora) }, { titulo: 'Tipo de registro', ver: (x) => nombreTablaAuditoria(x.tabla_afectada) }, { titulo: 'Operación', campo: 'operacion' }, { titulo: 'Registro', campo: 'clave_registro' }, { titulo: 'Usuario', ver: (x) => `#${x.id_usuario}` },
+            { titulo: 'Fecha', ver: (x) => fechaHoraUtcEnEcuador(x.fecha_hora) }, { titulo: 'Tipo de registro', ver: (x) => nombreTablaAuditoria(x.tabla_afectada) }, { titulo: 'Operación', campo: 'operacion' }, { titulo: 'Registro', campo: 'clave_registro' }, { titulo: 'Usuario', ver: (x) => `#${x.id_usuario}` },
             { titulo: 'Detalle', ver: (x) => <ResumenCambio antes={x.valor_anterior} despues={x.valor_nuevo} /> },
           ]} />
           <Paginacion pagina={d.pagina} tamano={d.tamano} total={d.total} onCambiar={setPagina} />

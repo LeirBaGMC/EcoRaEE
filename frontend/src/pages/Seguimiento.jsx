@@ -3,7 +3,7 @@ import { Seguimiento as Api } from '../api/endpoints.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useAccion, useAsync } from '../lib/hooks.js';
 import { puedeVer } from '../lib/permisos.js';
-import { fecha, fechaHora, num, texto } from '../lib/format.js';
+import { fecha, fechaHoraUtcEnEcuador, num, texto } from '../lib/format.js';
 import { Alerta, Boton, Carga, ErrorApi, Estado, Paginacion, Pagina, Seccion, Tabla } from '../components/ui.jsx';
 
 function Mediciones({ codigo }) {
@@ -49,8 +49,8 @@ export default function Seguimiento() {
             { titulo: 'Mensaje', ver: (x) => x.id_movimiento && puedeVerMovimientos
               ? <a href={`#/movimientos/${x.id_movimiento}`}>{x.mensaje}</a>
               : x.mensaje },
-            { titulo: 'Generada', ver: (x) => fechaHora(x.fecha_generacion) },
-            { titulo: 'Estado', ver: (x) => (x.fecha_atencion ? `Atendida ${fecha(x.fecha_atencion)}` : <Estado valor="PENDIENTE" />) },
+            { titulo: 'Generada', ver: (x) => fechaHoraUtcEnEcuador(x.fecha_generacion) },
+            { titulo: 'Estado', ver: (x) => (x.fecha_atencion ? `Atendida ${fechaHoraUtcEnEcuador(x.fecha_atencion, false)}` : <Estado valor="PENDIENTE" />) },
             { titulo: 'Acción', ver: (x) => (x.fecha_atencion ? '-' : <button type="button" className="btn btn-sec btn-chico" disabled={atender.enviando} onClick={() => atender.ejecutar(x.id_alerta)}>Marcar atendida</button>) },
           ]} />
           <Paginacion pagina={d.pagina} tamano={d.tamano} total={d.total} onCambiar={setPagina} />
