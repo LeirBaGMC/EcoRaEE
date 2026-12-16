@@ -173,7 +173,7 @@ for (const [caso, destino, soporte, estado] of [
 
 test('Cierres invalida la revisión al cambiar datos y bloquea repetir tras un cierre exitoso', async (t) => {
   const diaLocal = diaEcuadorISO();
-  const finUtc = new Date(Date.parse(diaLocal + 'T02:43:00Z') + 86400000).toISOString();
+  const finUtc = `${diaLocal}T12:00:00Z`;
   let envios = 0;
   t.mock.method(globalThis, 'fetch', async (url, opciones) => {
     const path = new URL(url).pathname;
