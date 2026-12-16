@@ -22,6 +22,28 @@ export function hoyISO() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+const calendarioEcuador = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Guayaquil', year: 'numeric', month: '2-digit', day: '2-digit',
+});
+const horaEcuador = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'America/Guayaquil', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+});
+
+export function diaEcuadorISO(instante = new Date()) {
+  const partes = Object.fromEntries(calendarioEcuador.formatToParts(instante).map(({ type, value }) => [type, value]));
+  return `${partes.year}-${partes.month}-${partes.day}`;
+}
+
+export function fechaHoraUtcEnEcuador(valor, conHora = true) {
+  if (!valor) return '-';
+  const texto = String(valor);
+  if (texto.length === 10) return fecha(texto);
+  const instante = new Date(/(?:Z|[+-]\d{2}:\d{2})$/i.test(texto) ? texto : `${texto}Z`);
+  if (Number.isNaN(instante.getTime())) return texto;
+  const dia = fecha(diaEcuadorISO(instante));
+  return conHora ? `${dia} ${horaEcuador.format(instante)}` : dia;
+}
+
 export function num(v) {
   if (v === null || v === undefined || v === '') return '-';
   const n = Number(v);

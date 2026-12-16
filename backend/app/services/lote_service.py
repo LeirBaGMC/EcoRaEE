@@ -1,4 +1,7 @@
 """Casos de uso: crear lote (RN-01) y crear solicitud de recoleccion."""
+from datetime import date, datetime, time, timezone
+from zoneinfo import ZoneInfo
+
 from ..db import transaccion
 from ..domain import lote as dl
 from ..domain.errors import ConflictoError, NoEncontradoError, ReglaNegocioError
@@ -71,7 +74,7 @@ def crear_solicitud(actor: Actor, id_lote: int, modalidad: str, zona_referencial
 
 
 # ---------------- recoleccion y consultas ----------------
-from datetime import date, datetime, time  # noqa: E402
+ZONA_RECOLECCION = ZoneInfo("America/Guayaquil")
 
 from ..domain.errors import PermisoDenegadoError  # noqa: E402
 
@@ -79,7 +82,7 @@ from ..domain.errors import PermisoDenegadoError  # noqa: E402
 def programar_recoleccion(actor: Actor, id_solicitud: int, fecha_programada: date) -> dict:
     """PROPUESTA: la programa el coordinador logistico. Una solicitud no tiene centro, por eso no hay filtro por organizacion."""
     exigir_permiso(actor.roles, "recoleccion:programar")
-    if fecha_programada < date.today():
+    if fecha_programada < datetime.now(ZONA_RECOLECCION).date():
         raise ReglaNegocioError("La fecha programada no puede estar en el pasado")
     with transaccion() as s:
         sol = repo.obtener_solicitud(s, id_solicitud, bloquear=True)
@@ -106,14 +109,16 @@ def ejecutar_recoleccion(actor: Actor, id_solicitud: int) -> dict:
             raise ConflictoError("La solicitud no esta programada")
         if rec["fecha_ejecucion"] is not None:
             raise ConflictoError("La recoleccion ya se ejecuto")
-        if datetime.now() < rec["fecha_programada"]:
+        ahora = datetime.now(ZONA_RECOLECCION)
+        fecha_programada = rec["fecha_programada"].date()
+        if ahora.date() < fecha_programada:
             raise ReglaNegocioError("Todavia no llega la fecha programada")
         lote = repo.obtener_lote(s, sol["id_lote"], bloquear=True)
         dl.validar_transicion_lote(lote["estado_lote"], "RECOLECTADO")
-        repo.ejecutar_recoleccion(s, rec["id_recoleccion"])
+        repo.ejecutar_recoleccion(s, rec["id_recoleccion"], ahora.astimezone(timezone.utc).replace(tzinfo=None))
         repo.cambiar_estado_lote(s, sol["id_lote"], "RECOLECTADO")
     return {"id_recoleccion": rec["id_recoleccion"], "id_solicitud": id_solicitud, "estado_solicitud": "PROGRAMADA",
-            "fecha_programada": rec["fecha_programada"].date(), "fecha_ejecucion": datetime.now().date()}
+            "fecha_programada": fecha_programada, "fecha_ejecucion": ahora.date()}
 
 
 def _ve_todo(actor: Actor) -> bool:

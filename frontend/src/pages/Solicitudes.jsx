@@ -4,7 +4,7 @@ import { Dispositivos, Lotes } from '../api/endpoints.js';
 import { errorCampo, normalizar, traerTodo, useAccion, useAsync, useDebounce, useForm } from '../lib/hooks.js';
 import { useCatalogos } from '../lib/catalogos.js';
 import ZonaQuito, { valorZona, zonaValida } from '../components/ZonaQuito.jsx';
-import { fecha, fechaHora, hoyISO, num, texto } from '../lib/format.js';
+import { diaEcuadorISO, fecha, fechaHoraUtcEnEcuador, num, texto } from '../lib/format.js';
 import { R_, tiene } from '../lib/permisos.js';
 import { Alerta, Boton, Buscador, Carga, Casilla, ErrorApi, Estado, Input, Paginacion, Pagina, Select, Seccion, Tabla } from '../components/ui.jsx';
 
@@ -64,18 +64,20 @@ function NuevaSolicitud({ alCrear }) {
 }
 
 function FilaAcciones({ s, alCambiar }) {
-  const [fechaProg, setFechaProg] = useState(hoyISO());
+  const hoy = diaEcuadorISO();
+  const [fechaElegida, setFechaProg] = useState(null);
+  const fechaProg = fechaElegida ?? hoy;
   const prog = useAccion((id, fch) => Lotes.programarRecoleccion(id, fch));
   const ejec = useAccion((id) => Lotes.ejecutarRecoleccion(id));
   if (s.modalidad !== 'RECOLECCION') return <span className="nota">Entrega directa</span>;
-  if (s.fecha_ejecucion) return <p className="nota">Recolectado el {fecha(s.fecha_ejecucion)}. {s.estado_solicitud === 'ATENDIDA' ? 'Recibido en centro.' : 'Pendiente de recepción en centro.'}</p>;
-  const futura = s.fecha_programada && String(s.fecha_programada).slice(0, 10) > hoyISO();
+  if (s.fecha_ejecucion) return <p className="nota">Recolectado el {fechaHoraUtcEnEcuador(s.fecha_ejecucion, false)}. {s.estado_solicitud === 'ATENDIDA' ? 'Recibido en centro.' : 'Pendiente de recepción en centro.'}</p>;
+  const futura = s.fecha_programada && String(s.fecha_programada).slice(0, 10) > hoy;
   return (
     <div>
       {s.estado_solicitud === 'PENDIENTE' && (
         <div className="acciones">
-          <Input label="Fecha de recolección" type="date" min={hoyISO()} value={fechaProg} onChange={(e) => setFechaProg(e.target.value)} />
-          <Boton tipo="secundario" className="btn btn-sec btn-chico" disabled={!fechaProg || fechaProg < hoyISO()} enviando={prog.enviando} onClick={async () => { if (await prog.ejecutar(s.id_solicitud, fechaProg)) alCambiar(); }}>Programar</Boton>
+          <Input label="Fecha de recolección" type="date" min={hoy} value={fechaProg} onChange={(e) => setFechaProg(e.target.value)} />
+          <Boton tipo="secundario" className="btn btn-sec btn-chico" disabled={!fechaProg || fechaProg < hoy} enviando={prog.enviando} onClick={async () => { if (await prog.ejecutar(s.id_solicitud, fechaProg)) alCambiar(); }}>Programar</Boton>
         </div>
       )}
       {s.estado_solicitud === 'PROGRAMADA' && <Boton tipo="secundario" className="btn btn-sec btn-chico" disabled={!!futura} ayudaDeshabilitado={`Disponible desde ${fecha(s.fecha_programada)}.`} enviando={ejec.enviando} onClick={async () => { if (await ejec.ejecutar(s.id_solicitud)) alCambiar(); }}>Marcar recolectado</Boton>}
@@ -103,9 +105,9 @@ export default function Solicitudes() {
             { titulo: 'Zona', campo: 'zona_referencial' },
             { titulo: 'Estado', ver: (f) => <Estado valor={f.estado_solicitud} /> },
             { titulo: 'Fechas', ver: (f) => <div className="fechas-solicitud">
-              <span><strong>Solicitud</strong> {fechaHora(f.fecha_solicitud)}</span>
+              <span><strong>Solicitud</strong> {fechaHoraUtcEnEcuador(f.fecha_solicitud)}</span>
               {f.fecha_programada && <span><strong>Programada</strong> {fecha(f.fecha_programada)}</span>}
-              {f.fecha_ejecucion && <span><strong>Recolectada</strong> {fecha(f.fecha_ejecucion)}</span>}
+              {f.fecha_ejecucion && <span><strong>Recolectada</strong> {fechaHoraUtcEnEcuador(f.fecha_ejecucion, false)}</span>}
             </div> },
             ...(esCoord ? [{ titulo: 'Acción', ver: (f) => <FilaAcciones s={f} alCambiar={lista.recargar} /> }] : []),
           ]} />
