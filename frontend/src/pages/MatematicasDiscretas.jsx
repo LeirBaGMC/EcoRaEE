@@ -66,22 +66,22 @@ export default function MatematicasDiscretas() {
     <Pagina titulo="Matemáticas Discretas" ayuda="Simula la ruta más corta de un camión de reciclaje en el campus de la UIDE.">
       <Seccion titulo="Ruta del camión de reciclaje">
         <div className="campus-controles">
-          <label>Origen
+          <label className="campo">Origen
             <select value={origen} onChange={cambiarOrigen}>
               {Object.entries(destinos).map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
             </select>
           </label>
-          <label>Destino
+          <label className="campo">Destino
             <select value={destino} onChange={(e) => { setDestino(e.target.value); reiniciar(); }}>
               {Object.entries(destinos).filter(([id]) => id !== origen).map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
             </select>
           </label>
-          <label>Algoritmo
+          <label className="campo">Algoritmo
             <select value={algoritmo} onChange={(e) => { setAlgoritmo(e.target.value); reiniciar(); }}>
               <option>Dijkstra</option><option>A*</option>
             </select>
           </label>
-          <label>Velocidad
+          <label className="campo">Velocidad
             <select value={velocidad} onChange={(e) => setVelocidad(Number(e.target.value))}>
               <option value={0.5}>0,5×</option><option value={1}>Normal</option><option value={2}>2×</option>
             </select>

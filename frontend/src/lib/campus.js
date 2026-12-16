@@ -26,7 +26,7 @@ export function calcularRuta(from,to,heuristic) {
  return null;
 }
 
-const tags={auto:['Automotriz',-18,-26,'right'],chef:['Gastronomía',-16,30,'right'],med:['Medicina',-16,37,'right'],aulas:['Edificio de Aulas',4,43,'left'],dep:['Deportes',-8,-27,'right']};
+const tags={auto:['Automotriz',-18,-26,'right'],chef:['Gastronomía',-16,30,'right'],med:['Medicina',-16,37,'right'],aulas:['Edificio de Aulas',4,43,'left'],dep:['Deportes',0,-27,'center']};
 function line(ctx,a,b,color,width){
  ctx.beginPath();ctx.moveTo(...nodes[a]);ctx.lineTo(...nodes[b]);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
 }
