@@ -1,5 +1,6 @@
 """Casos de uso: tratamiento, asignacion a beneficiarios y cierre de trazabilidad."""
-from datetime import date
+from datetime import date, datetime
+from ..domain.calendario import ZONA_ECUADOR
 from typing import Optional
 
 from sqlalchemy.exc import IntegrityError
@@ -160,7 +161,8 @@ def registrar_cierre(actor: Actor, id_dispositivo: int, id_tratamiento: Optional
             asig = repo.obtener_asignacion(s, id_asignacion) if id_asignacion else None
             if asig and asig["id_dispositivo"] != id_dispositivo:
                 asig = None
-            dc.validar_cierre(id_tratamiento, id_asignacion, fecha_confirmacion, date.today(), trat, asig, estado)
+            dc.validar_cierre(id_tratamiento, id_asignacion, fecha_confirmacion,
+                              datetime.now(ZONA_ECUADOR).date(), trat, asig, estado)
             id_c = repo.crear_cierre(s, fecha_confirmacion, id_dispositivo, id_tratamiento, id_asignacion)
             repo.cerrar_estancia_abierta(s, id_dispositivo)
             estado_service.transicionar(s, id_dispositivo, "CERRADO", actor.id_usuario, f"Cierre de trazabilidad {id_c}")

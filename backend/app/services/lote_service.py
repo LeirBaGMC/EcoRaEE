@@ -1,9 +1,9 @@
 """Casos de uso: crear lote (RN-01) y crear solicitud de recoleccion."""
 from datetime import date, datetime, time, timezone
-from zoneinfo import ZoneInfo
 
 from ..db import transaccion
 from ..domain import lote as dl
+from ..domain.calendario import ZONA_ECUADOR
 from ..domain.errors import ConflictoError, NoEncontradoError, ReglaNegocioError
 from ..domain.permisos import exigir_permiso
 from ..persistence import auditoria, lotes as repo
@@ -74,7 +74,6 @@ def crear_solicitud(actor: Actor, id_lote: int, modalidad: str, zona_referencial
 
 
 # ---------------- recoleccion y consultas ----------------
-ZONA_RECOLECCION = ZoneInfo("America/Guayaquil")
 
 from ..domain.errors import PermisoDenegadoError  # noqa: E402
 
@@ -82,7 +81,7 @@ from ..domain.errors import PermisoDenegadoError  # noqa: E402
 def programar_recoleccion(actor: Actor, id_solicitud: int, fecha_programada: date) -> dict:
     """PROPUESTA: la programa el coordinador logistico. Una solicitud no tiene centro, por eso no hay filtro por organizacion."""
     exigir_permiso(actor.roles, "recoleccion:programar")
-    if fecha_programada < datetime.now(ZONA_RECOLECCION).date():
+    if fecha_programada < datetime.now(ZONA_ECUADOR).date():
         raise ReglaNegocioError("La fecha programada no puede estar en el pasado")
     with transaccion() as s:
         sol = repo.obtener_solicitud(s, id_solicitud, bloquear=True)
@@ -109,7 +108,7 @@ def ejecutar_recoleccion(actor: Actor, id_solicitud: int) -> dict:
             raise ConflictoError("La solicitud no esta programada")
         if rec["fecha_ejecucion"] is not None:
             raise ConflictoError("La recoleccion ya se ejecuto")
-        ahora = datetime.now(ZONA_RECOLECCION)
+        ahora = datetime.now(ZONA_ECUADOR)
         fecha_programada = rec["fecha_programada"].date()
         if ahora.date() < fecha_programada:
             raise ReglaNegocioError("Todavia no llega la fecha programada")

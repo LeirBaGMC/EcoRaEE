@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { Admin, Ciclo, Dispositivos } from '../api/endpoints.js';
 import { traerTodo, useAccion, useAsync, useForm } from '../lib/hooks.js';
-import { fecha, fechaHora, hoyISO, texto } from '../lib/format.js';
+import { diaDeMarcaUtcEnEcuador, diaEcuadorISO, fecha, fechaHora, fechaHoraUtcEnEcuador, texto } from '../lib/format.js';
 import { R_, puedeVer, tiene } from '../lib/permisos.js';
 import * as V from '../lib/validar.js';
 import { Alerta, Boton, Carga, Datos, ErrorApi, Estado, Input, Paginacion, Pagina, Select, SelectorBuscable, Seccion, Tabla } from '../components/ui.jsx';
@@ -158,7 +158,7 @@ const firmaCierre = (v) => [v.id_dispositivo, v.destino, v.id_destino, v.fecha_c
 
 export function Cierres({ query = {} }) {
   const preseleccion = numeroValido(query.dispositivo) ? String(query.dispositivo) : '';
-  const f = useForm({ id_dispositivo: preseleccion, destino: 'tratamiento', id_destino: '', fecha_confirmacion: hoyISO() });
+  const f = useForm({ id_dispositivo: preseleccion, destino: 'tratamiento', id_destino: '', fecha_confirmacion: diaEcuadorISO() });
   const [revision, setRevision] = useState(null);
   const acc = useAccion(Ciclo.cerrarTrazabilidad);
   const equipos = useAsync(() => dispositivosEn(['EN_TRATAMIENTO', 'REACONDICIONADO', 'ASIGNADO']), []);
@@ -192,8 +192,8 @@ export function Cierres({ query = {} }) {
       if (estado !== 'ASIGNADO') errores.push(`El estado ${texto(estado)} no permite un cierre por asignación.`);
     }
     const fechaSoporte = soporte && (datos.destino === 'tratamiento' ? soporte.fecha_fin : soporte.fecha_entrega);
-    if (fechaSoporte && datos.fecha_confirmacion < String(fechaSoporte).slice(0, 10)) errores.push('La fecha de confirmación no puede ser anterior al fin del tratamiento o a la entrega confirmada.');
-    if (!datos.fecha_confirmacion || datos.fecha_confirmacion > hoyISO()) errores.push('Indica una fecha de confirmación válida, sin usar una fecha futura.');
+    if (fechaSoporte && datos.fecha_confirmacion < diaDeMarcaUtcEnEcuador(fechaSoporte)) errores.push('La fecha de confirmación no puede ser anterior al fin del tratamiento o a la entrega confirmada.');
+    if (!datos.fecha_confirmacion || datos.fecha_confirmacion > diaEcuadorISO()) errores.push('Indica una fecha de confirmación válida, sin usar una fecha futura.');
     const r = { firma: firmaCierre(datos), dispositivo, cierre, soporte, errores };
     setRevision(r);
     return r;
@@ -211,14 +211,14 @@ export function Cierres({ query = {} }) {
       && (esTratamiento ? s.resultado === 'EXITOSO' && s.fecha_fin : s.fecha_entrega))
     .map((s) => ({
       valor: esTratamiento ? s.id_tratamiento : s.id_asignacion,
-      texto: esTratamiento ? `${texto(s.tipo_tratamiento)} #${s.id_tratamiento} · ${fecha(s.fecha_fin)}`
-        : `${s.nombre_organizacion || 'Entrega confirmada'} #${s.id_asignacion} · ${fecha(s.fecha_entrega)}`,
-      desde: String(esTratamiento ? s.fecha_fin : s.fecha_entrega).slice(0, 10),
+      texto: esTratamiento ? `${texto(s.tipo_tratamiento)} #${s.id_tratamiento} · ${fechaHoraUtcEnEcuador(s.fecha_fin, false)}`
+        : `${s.nombre_organizacion || 'Entrega confirmada'} #${s.id_asignacion} · ${fechaHoraUtcEnEcuador(s.fecha_entrega, false)}`,
+      desde: diaDeMarcaUtcEnEcuador(esTratamiento ? s.fecha_fin : s.fecha_entrega),
     }));
   const soporteElegido = opcionesSoporte.find((s) => String(s.valor) === f.v.id_destino);
   const lista = numeroValido(f.v.id_dispositivo) && !!soporteElegido
     && /^\d{4}-\d{2}-\d{2}$/.test(f.v.fecha_confirmacion)
-    && f.v.fecha_confirmacion >= soporteElegido.desde && f.v.fecha_confirmacion <= hoyISO();
+    && f.v.fecha_confirmacion >= soporteElegido.desde && f.v.fecha_confirmacion <= diaEcuadorISO();
   const revisado = revision?.firma === firmaCierre(f.v);
   const puedeCerrar = lista && revisado && !revision.errores.length && !acc.ok;
   const enviar = async (e) => {
@@ -241,7 +241,7 @@ export function Cierres({ query = {} }) {
                 ayuda={!soportes.cargando && !opcionesSoporte.length ? (esTratamiento ? 'Este equipo aún no tiene un tratamiento exitoso.' : 'Este equipo aún no tiene una entrega confirmada.') : undefined}
                 {...enlazar('id_destino')} errorApi={acc.error} />
             )}</Carga>}
-            <Input label="Fecha de confirmación" type="date" min={soporteElegido?.desde} max={hoyISO()} requerido {...enlazar('fecha_confirmacion')} errorApi={acc.error} />
+            <Input label="Fecha de confirmación" type="date" min={soporteElegido?.desde} max={diaEcuadorISO()} requerido {...enlazar('fecha_confirmacion')} errorApi={acc.error} />
           </div>
           {!acc.ok && <div className="acciones cierre-accion">
             <Boton tipo="secundario" enviando={revisar.enviando} disabled={!lista || acc.enviando} onClick={() => { acc.limpiar(); setRevision(null); revisar.ejecutar({ ...f.v }); }}>Revisar requisitos</Boton>
@@ -253,10 +253,10 @@ export function Cierres({ query = {} }) {
               ['Destino elegido', `${f.v.destino === 'tratamiento' ? 'Tratamiento' : 'Asignación'} #${f.v.id_destino}`],
               ['Confirmación propuesta', fecha(f.v.fecha_confirmacion)],
               ...(revision.soporte ? f.v.destino === 'tratamiento' ? [
-                ['Tipo de tratamiento', texto(revision.soporte.tipo_tratamiento)], ['Resultado', texto(revision.soporte.resultado)], ['Fin del tratamiento', fechaHora(revision.soporte.fecha_fin)],
+                ['Tipo de tratamiento', texto(revision.soporte.tipo_tratamiento)], ['Resultado', texto(revision.soporte.resultado)], ['Fin del tratamiento', fechaHoraUtcEnEcuador(revision.soporte.fecha_fin)],
               ] : [
                 ['Entidad destinataria', `${revision.soporte.nombre_organizacion || `Organización #${revision.soporte.id_organizacion}`} · RUC ${revision.soporte.ruc_organizacion || 'sin dato'}`],
-                ['Entrega confirmada', fechaHora(revision.soporte.fecha_entrega)],
+                ['Entrega confirmada', fechaHoraUtcEnEcuador(revision.soporte.fecha_entrega)],
               ] : []),
             ]} />
             {!acc.ok && (revision.errores.length ? <Alerta tipo="aviso" titulo="Todavía no se puede cerrar"><ul>{revision.errores.map((error) => <li key={error}>{error}</li>)}</ul></Alerta>
@@ -272,7 +272,7 @@ export function Cierres({ query = {} }) {
               {acc.ok.lotes_cerrados?.length ? ` Se cerraron los lotes: ${acc.ok.lotes_cerrados.join(', ')}.` : ''} <a href={`#/evidencias?destino=id_cierre&id=${acc.ok.id_cierre}`}>Adjuntar evidencia al cierre</a></Alerta>
           )}
           {acc.ok && <div className="acciones cierre-accion">
-            <Boton tipo="secundario" onClick={() => { acc.limpiar(); revisar.limpiar(); setRevision(null); f.setV({ id_dispositivo: '', destino: 'tratamiento', id_destino: '', fecha_confirmacion: hoyISO() }); equipos.recargar(); }}>Preparar otro cierre</Boton>
+            <Boton tipo="secundario" onClick={() => { acc.limpiar(); revisar.limpiar(); setRevision(null); f.setV({ id_dispositivo: '', destino: 'tratamiento', id_destino: '', fecha_confirmacion: diaEcuadorISO() }); equipos.recargar(); }}>Preparar otro cierre</Boton>
           </div>}
         </form>
       </Seccion>
