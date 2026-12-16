@@ -38,10 +38,19 @@ export function fechaHoraUtcEnEcuador(valor, conHora = true) {
   if (!valor) return '-';
   const texto = String(valor);
   if (texto.length === 10) return fecha(texto);
-  const instante = new Date(/(?:Z|[+-]\d{2}:\d{2})$/i.test(texto) ? texto : `${texto}Z`);
+  const instante = leerInstanteUtc(texto);
   if (Number.isNaN(instante.getTime())) return texto;
   const dia = fecha(diaEcuadorISO(instante));
   return conHora ? `${dia} ${horaEcuador.format(instante)}` : dia;
+}
+
+function leerInstanteUtc(texto) {
+  return new Date(/(?:Z|[+-]\d{2}:\d{2})$/i.test(texto) ? texto : `${texto}Z`);
+}
+
+export function diaDeMarcaUtcEnEcuador(valor) {
+  const texto = String(valor);
+  return texto.length === 10 ? texto : diaEcuadorISO(leerInstanteUtc(texto));
 }
 
 export function num(v) {

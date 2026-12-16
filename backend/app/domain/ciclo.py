@@ -1,8 +1,9 @@
 """Reglas puras de tratamiento, asignacion y cierre de trazabilidad (RN-04, RN-08)."""
-from datetime import date, datetime
+from datetime import date
 from typing import Optional
 
 from . import rules
+from .calendario import dia_ecuador
 from .errors import (CierreIncompletoError, ConflictoError, ReglaNegocioError, TransicionInvalidaError)
 
 # --- Tratamiento (PROPUESTA: que clasificacion admite cada tratamiento) ---
@@ -64,7 +65,7 @@ def validar_cierre(id_tratamiento, id_asignacion, fecha_confirmacion: Optional[d
             raise ReglaNegocioError("El tratamiento no existe o no es de este dispositivo")
         if tratamiento["resultado"] != "EXITOSO" or tratamiento["fecha_fin"] is None:
             raise CierreIncompletoError("El tratamiento debe estar terminado con resultado EXITOSO")
-        if fecha_confirmacion < _dia(tratamiento["fecha_fin"]):
+        if fecha_confirmacion < dia_ecuador(tratamiento["fecha_fin"]):
             raise CierreIncompletoError("La confirmacion no puede ser anterior al fin del tratamiento")
         if estado not in ("EN_TRATAMIENTO", "REACONDICIONADO"):
             raise TransicionInvalidaError(f"Un dispositivo en estado {estado} no puede cerrarse por tratamiento")
@@ -73,11 +74,7 @@ def validar_cierre(id_tratamiento, id_asignacion, fecha_confirmacion: Optional[d
             raise ReglaNegocioError("La asignacion no existe o no es de este dispositivo")
         if asignacion["fecha_entrega"] is None:
             raise CierreIncompletoError("La entidad beneficiaria aun no confirmo la entrega")
-        if fecha_confirmacion < _dia(asignacion["fecha_entrega"]):
+        if fecha_confirmacion < dia_ecuador(asignacion["fecha_entrega"]):
             raise CierreIncompletoError("La confirmacion no puede ser anterior a la entrega")
         if estado != "ASIGNADO":
             raise TransicionInvalidaError(f"Un dispositivo en estado {estado} no puede cerrarse por asignacion")
-
-
-def _dia(valor) -> date:
-    return valor.date() if isinstance(valor, datetime) else valor
