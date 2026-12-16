@@ -5,7 +5,7 @@ import { act, create } from 'react-test-renderer';
 import { build } from 'esbuild';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { hoyISO } from '../src/lib/format.js';
+import { diaEcuadorISO } from '../src/lib/format.js';
 
 const raiz = fileURLToPath(new URL('../', import.meta.url));
 const temporal = await mkdtemp(`${raiz}node_modules/.destino-auditoria-`);
@@ -141,7 +141,7 @@ test('beneficiaria ve identificación sin enlace restringido y confirma solo su 
 });
 
 for (const [caso, destino, soporte, estado] of [
-  ['tratamiento fallido', 'tratamiento', { id_tratamiento: 14, id_dispositivo: 128, resultado: 'FALLIDO', fecha_fin: `${hoyISO()}T10:00:00` }, 'EN_TRATAMIENTO'],
+  ['tratamiento fallido', 'tratamiento', { id_tratamiento: 14, id_dispositivo: 128, resultado: 'FALLIDO', fecha_fin: `${diaEcuadorISO()}T10:00:00` }, 'EN_TRATAMIENTO'],
   ['asignación sin entrega', 'asignacion', { id_asignacion: 14, id_dispositivo: 128, entregada: false, fecha_entrega: null }, 'ASIGNADO'],
 ]) {
   test(`Cierres bloquea ${caso} antes del envío`, async (t) => {
@@ -172,15 +172,17 @@ for (const [caso, destino, soporte, estado] of [
 }
 
 test('Cierres invalida la revisión al cambiar datos y bloquea repetir tras un cierre exitoso', async (t) => {
+  const diaLocal = diaEcuadorISO();
+  const finUtc = new Date(Date.parse(diaLocal + 'T02:43:00Z') + 86400000).toISOString();
   let envios = 0;
   t.mock.method(globalThis, 'fetch', async (url, opciones) => {
     const path = new URL(url).pathname;
     if (path === '/dispositivos') return json(pag(new URL(url).searchParams.get('estado') === 'REACONDICIONADO' ? [{ id_dispositivo: 128, codigo_trazabilidad: 'DSP-128', estado_actual: 'REACONDICIONADO' }] : []));
     if (path === '/dispositivos/128') return json({ id_dispositivo: 128, codigo_trazabilidad: 'DSP-128', estado_actual: 'REACONDICIONADO' });
     if (path === '/dispositivos/128/cierre') return json({ mensaje: 'No existe cierre' }, 404);
-    if (path === '/tratamientos/14') return json({ id_tratamiento: 14, id_dispositivo: 128, tipo_tratamiento: 'REACONDICIONAMIENTO', resultado: 'EXITOSO', fecha_fin: `${hoyISO()}T10:00:00` });
-    if (path === '/tratamientos') return json(pag([{ id_tratamiento: 14, id_dispositivo: 128, tipo_tratamiento: 'REACONDICIONAMIENTO', resultado: 'EXITOSO', fecha_fin: `${hoyISO()}T10:00:00` }]));
-    if (path === '/cierres' && opciones.method === 'POST') { envios++; return json({ id_cierre: 18, id_dispositivo: 128, destino_final: 'TRATAMIENTO', fecha_confirmacion: hoyISO() }, 201); }
+    if (path === '/tratamientos/14') return json({ id_tratamiento: 14, id_dispositivo: 128, tipo_tratamiento: 'REACONDICIONAMIENTO', resultado: 'EXITOSO', fecha_fin: finUtc });
+    if (path === '/tratamientos') return json(pag([{ id_tratamiento: 14, id_dispositivo: 128, tipo_tratamiento: 'REACONDICIONAMIENTO', resultado: 'EXITOSO', fecha_fin: finUtc }]));
+    if (path === '/cierres' && opciones.method === 'POST') { envios++; return json({ id_cierre: 18, id_dispositivo: 128, destino_final: 'TRATAMIENTO', fecha_confirmacion: diaLocal }, 201); }
     throw new Error(path);
   });
   let vista;
@@ -196,7 +198,7 @@ test('Cierres invalida la revisión al cambiar datos y bloquea repetir tras un c
     assert.match(JSON.stringify(vista.toJSON()), /Requisitos revisados/);
     await cambiar(vista, 'fecha_confirmacion', '');
     assert.equal(boton(vista, 'Cerrar trazabilidad'), undefined);
-    await cambiar(vista, 'fecha_confirmacion', hoyISO());
+    await cambiar(vista, 'fecha_confirmacion', diaLocal);
     await act(async () => { await boton(vista, 'Revisar requisitos').props.onClick(); });
     await act(async () => { await vista.root.findByType('form').props.onSubmit({ preventDefault() {} }); });
     assert.match(JSON.stringify(vista.toJSON()), /Trazabilidad cerrada/);
