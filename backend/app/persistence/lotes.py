@@ -101,9 +101,9 @@ def obtener_recoleccion(sesion, id_solicitud: int):
     return dict(r) if r else None
 
 
-def ejecutar_recoleccion(sesion, id_recoleccion: int) -> None:
+def ejecutar_recoleccion(sesion, id_recoleccion: int, fecha_ejecucion: datetime) -> None:
     sesion.execute(text("UPDATE recoleccion SET fecha_ejecucion = :f WHERE id_recoleccion = :i"),
-                   {"f": datetime.now(), "i": id_recoleccion})
+                   {"f": fecha_ejecucion, "i": id_recoleccion})
 
 
 def listar_solicitudes(sesion, id_org, estado, offset: int, limite: int):
