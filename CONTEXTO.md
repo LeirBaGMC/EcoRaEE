@@ -2,7 +2,7 @@
 
 Léelo primero si acabas de clonar el repositorio. Explica qué es el proyecto, cómo está construido, qué hay desplegado en AWS, cómo trabajar con él, qué falta y dónde está cada documento.
 
-Última actualización: 10 de diciembre de 2026. El avance de la auditoría con datos PRUEBA-FLUJO está en [docs/CONTINUIDAD_AUDITORIA.md](docs/CONTINUIDAD_AUDITORIA.md).
+Última actualización: 11 de diciembre de 2026. El avance anterior de la auditoría con datos PRUEBA-FLUJO está en [docs/CONTINUIDAD_AUDITORIA.md](docs/CONTINUIDAD_AUDITORIA.md). Los resultados posteriores se resumen abajo.
 
 ---
 
@@ -14,11 +14,29 @@ Léelo primero si acabas de clonar el repositorio. Explica qué es el proyecto, 
 - Materia: Arquitectura en la Nube para Tecnologías de la Información (UIDE). Profesor: Darío Sebastián Cabezas Erazo.
 - Grupo 8: **Gabriel Minda**, **Katty Yautibug**, **Katalina Jaramillo**.
 - Entregas:
-  - **Proyecto Integrador IV:** video MP4 de máximo 10 minutos, domingo 13 de diciembre de 2026 a las 23:59, 1,5 puntos.
+  - **Proyecto Integrador IV:** video MP4 de máximo 10 minutos, martes 15 de diciembre de 2026 a las 23:59, según la consigna de Canvas compartida. Debe mostrar la aplicación y los servicios ejecutándose en AWS, la arquitectura, integración, seguridad, monitoreo y el aporte de cada integrante.
   - **Integrador Final:** URL desplegada y defensa presencial en vivo, miércoles 16 de diciembre de 2026, 8 puntos, rúbrica de 8 criterios.
 - Detalle de la rúbrica: [mds/RUBRICA_Y_ENTREGAS.md](mds/RUBRICA_Y_ENTREGAS.md).
 
 **Aplicación desplegada:** https://d24q24oydlbsfb.cloudfront.net. Solo funciona mientras la infraestructura de AWS esté encendida; ver la sección 8.
+
+## Avance reciente
+
+| Tema | Resultado y estado |
+|---|---|
+| Restablecimiento de contraseña | El administrador emite una contraseña temporal y la cuenta debe elegir una nueva al volver a entrar. El cambio se fusionó en el PR #16. Las capturas de prueba de `pf.escuela` muestran el cambio obligatorio registrado en Auditoría y el acceso posterior como entidad beneficiaria. |
+| Entrega y trazabilidad | Las capturas muestran la entrega confirmada de la asignación #3 y el cierre #6 del Dell Latitude `DSP-2005054091F6`. El generador pudo consultar el historial del equipo cerrado y el sistema le mostró «Sin acceso» cuando abrió Auditoría. |
+| Movimiento y alertas | En la prueba Acopio Norte → Taller Sur se generó una alerta por guía faltante. El usuario confirmó que, después de atenderla y adjuntar la guía, cerró el movimiento #20 y la alerta no volvió a aparecer. |
+| Análisis de red y navegación | Los PR #17 y #18 quedaron fusionados e incluyen mejoras de navegación y del flujo de auditoría. El escenario #3 de Acopio Norte → Taller Sur registró dos ejecuciones auditadas, Edmonds–Karp y Ford–Fulkerson. Ambas dieron 20 UND y la misma huella de entrada. |
+| Matemáticas Discretas | Sección React en **General** para los siete roles. Simula 20 rutas entre cinco puntos de la UIDE con Dijkstra y A* sobre un plano esquemático. Se verificó que ambos algoritmos coinciden en la distancia de todos los recorridos. El commit `09dfda4` se publicó en AWS y se verificó la versión servida por CloudFront. La comprobación de permisos por rol se hizo en pruebas locales. |
+| Avisos de fallo | Los avisos del frontend muestran un mensaje genérico sin códigos HTTP ni detalles internos. Los códigos de respuesta se conservan en el cliente para gestionar la sesión y otros flujos. Pasaron 52 pruebas y la compilación. Commit `62b4ccc` subido y [PR #19](https://github.com/LeirBaGMC/EcoRaEE/pull/19) abierto. Despliegue de ese ajuste pendiente de verificación. |
+| Video y defensa | Se prepararon diagramas y un recorrido de consola para explicar CloudFront, ALB, ECS/Fargate, ECR, RDS, VPC, SNS/SQS, IAM, Secrets Manager, CloudWatch, GitHub Actions y Terraform. AWS respondió `listo` en la comprobación previa a la grabación. Mantener el entorno disponible para la defensa del 16 de diciembre. Hay un recordatorio para revisar el apagado después de la defensa. |
+
+### Arquitectura Empresarial — AEI-03
+
+EcoRAEE también se usa como caso de transformación de la **Fundación ReCircuito**. El [informe AEI-03](docs/aei03/Grupo8_AEI03_EcoRAEE_v2.docx) resume el AS-IS, el TO-BE, las brechas y su priorización. Incluye el [roadmap de transformación](docs/aei03/D1_roadmap.mmd) y el [flujo de gobierno de cambios](docs/aei03/D2_gobierno_cambios.mmd), con revisión por impacto, decisiones de arquitectura y validación con evidencia.
+
+El informe distingue el TO-BE de referencia de lo desplegado. El MVP usa CloudFront y ALB en lugar de API Gateway, JWT propio en lugar de Cognito y RDS Single-AZ con respaldos en lugar de Multi-AZ. Las diferencias quedan documentadas como brechas residuales.
 
 ## 2. Historia del proyecto
 
@@ -156,7 +174,8 @@ Terraform está en `deploy/terraform/`; guía en [deploy/terraform/README.md](de
 ## 8. Qué falta y mejoras futuras
 
 Lista completa, con alertas ⚠️ y prioridad: **[docs/PENDIENTES.md](docs/PENDIENTES.md)**. Resumen:
-- **Obligatorio:** revisar el diagrama de Lucidchart (ya creado), guion y grabación del video, capturas de la consola de AWS, documentos de defensa (rúbrica, costos, DR), ensayo y `terraform destroy` después del 16 de diciembre.
+- **Antes de la defensa:** terminar la grabación, preparar las capturas de AWS, revisar el diagrama y confirmar el acceso con los roles que se usarán en vivo.
+- **Publicación pendiente:** revisar la fusión del PR #19 y comprobar la publicación del frontend antes de dar por verificados los avisos genéricos en AWS.
 - **Atención:**
   - subir una evidencia desde la pantalla con un usuario de rol operativo;
   - correo para las alarmas;
@@ -171,7 +190,7 @@ Lista completa, con alertas ⚠️ y prioridad: **[docs/PENDIENTES.md](docs/PEND
   - WAF;
   - estado de Terraform remoto en S3.
 
-**Después del 16 de diciembre:** con `terraform destroy` la URL deja de funcionar y se borran la base de datos y las evidencias. Para volver a levantarlo, sigue el orden de [deploy/terraform/README.md](deploy/terraform/README.md). La base se recrea vacía con la tarea de migración.
+**Después de la defensa:** decidir si hace falta conservar evidencia o datos antes de retirar recursos. Con `terraform destroy` la URL deja de funcionar y se borran la base de datos y las evidencias. Para volver a levantarlo, sigue el orden de [deploy/terraform/README.md](deploy/terraform/README.md). La base se recrea vacía con la tarea de migración.
 
 ## 9. Índice de toda la documentación
 

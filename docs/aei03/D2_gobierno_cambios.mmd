@@ -1,0 +1,19 @@
+flowchart TD
+    A([Inicio: necesidad de cambio<br/>negocio, datos, aplicación o tecnología]) --> B[Solicitante registra la solicitud de cambio<br/>RFC con brecha B-, iniciativa INI- y elementos afectados]
+    B --> C[Arquitecta empresarial verifica que esté completa<br/>y clasifica el impacto]
+    C --> D{¿Cambio menor?<br/>sin impacto en datos, seguridad<br/>ni en otros servicios}
+    D -- Sí --> E[Aprobación rápida del responsable del dominio<br/>pull request revisado + CI en verde]
+    D -- No --> F[Revisión del ARB<br/>negocio, datos, tecnología y seguridad<br/>evalúan impacto, riesgo, costo y principios PA-]
+    F --> G{Decisión del ARB}
+    G -- Aprobado --> H[Registrar decisión: ADR y PROJECT_STATUS<br/>actualizar roadmap y riesgos]
+    G -- Aprobado con condiciones --> H
+    G -- Rechazado --> I[Registrar motivo en el ADR<br/>y comunicar al solicitante]
+    I --> J[Solicitante ajusta la propuesta]
+    J --> B
+    E --> K[Implementar: rama, pruebas, despliegue<br/>por servicio con GitHub Actions]
+    H --> K
+    K --> L[Validar con evidencia: pruebas, CloudWatch, KPI]
+    L --> M{¿Cumple criterios?}
+    M -- No --> N[Retroalimentación: reversión automática de ECS<br/>o corrección, y registro de lección aprendida]
+    N --> C
+    M -- Sí --> O([Fin: cambio cerrado y trazado<br/>objetivo → requisito → componente → prueba])

@@ -1,0 +1,22 @@
+%%{init: {"gantt": {"fontSize": 15, "sectionFontSize": 15, "barHeight": 30, "barGap": 8, "leftPadding": 230, "rightPadding": 40}}}%%
+gantt
+    title D1. Roadmap de transformación de EcoRAEE Cloud (Fundación ReCircuito)
+    dateFormat YYYY-MM-DD
+    axisFormat Mes %m
+    tickInterval 1month
+    todayMarker off
+
+    section 1. Preparación
+    INI-01 Flujo del lote y regla de capacidad   :ini01, 2027-01-01, 45d
+    INI-02 Modelo de datos y catálogos           :ini02, 2027-01-15, 60d
+    Hito - modelo y reglas aprobados (ARB)       :milestone, h1, after ini02, 0d
+
+    section 2. Implementación
+    INI-04 Plataforma cloud y seguridad          :ini04, after ini02, 60d
+    INI-03 Módulos M-01 a M-07 (microservicios)  :ini03, after ini02, 105d
+    Hito - piloto en un centro                   :milestone, h2, after ini03, 0d
+
+    section 3. Consolidación
+    INI-05 Capacitación y migración              :ini05, after h2, 60d
+    Multi-AZ, MFA y notificaciones               :mej, after h2, 75d
+    Hito - 3 centros y KPI en seguimiento        :milestone, h3, after mej, 0d

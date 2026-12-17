@@ -1,0 +1,30 @@
+flowchart LR
+ U[Usuarios] -->|HTTPS| CF[CloudFront]
+ CF -->|OAC| FE[S3 frontend privado]
+ CF -->|"/api/* sin cache, elimina /api"| ALB
+ subgraph VPC["VPC en us-east-1 · dos AZ"]
+ ALB["ALB · HTTP · origen restringido"]
+ subgraph ECS["ECS Fargate · subredes publicas"]
+ I[Identidad]
+ O[Operaciones]
+ E[Evidencias]
+ W[Worker de eventos]
+ end
+ DB["RDS SQL Server Express · Single-AZ · subred privada"]
+ ALB --> I & O & E
+ I & O & E -->|TLS 1433| DB
+ O -->|Transaccion con outbox| DB
+ DB -->|Outbox| W
+ end
+ E --> AR[S3 evidencias privado]
+ W -->|Publica| SNS[SNS eventos]
+ SNS --> Q[SQS auditoria]
+ Q -->|Consume| W
+ Q -->|Reintentos agotados| D[DLQ]
+ W -->|Registro idempotente| DB
+ SM[Secrets Manager] -.-> ECS
+ IAM[Roles IAM por tarea y ejecucion] -.-> ECS
+ ECS --> CW[CloudWatch]
+ G[GitHub Actions] -->|OIDC| ECR[ECR · cuatro imagenes]
+ ECR --> ECS
+ TF[Terraform] -.-> VPC
